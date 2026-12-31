@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Volume Control
+Comment=Adjust PulseAudio volume and devices
+Exec=pavucontrol
+Icon=multimedia-volume-control
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Settings;
+Keywords=sound;volume;pulse;audio;mixer;
+StartupNotify=true
+TryExec=pavucontrol

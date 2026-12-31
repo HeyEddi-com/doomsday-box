@@ -1,5 +1,5 @@
 ---
-name: HeyEddi Doomsday Box — Appliance UI
+name: HeyEddi Doomsday Box - Appliance UI
 description: >
   On-device dashboard for a privacy-first home appliance that runs in two modes
   from one codebase. Hub mode (box.heyeddi.local / box.local) is the everyday
@@ -71,7 +71,7 @@ components:
     textTransform: "uppercase"
 ---
 
-# HeyEddi Doomsday Box — Appliance Design System
+# HeyEddi Doomsday Box - Appliance Design System
 
 ## Overview
 
@@ -281,3 +281,15 @@ Touch targets ≥44px on primary buttons.
 - Form-first hero and fake demo video
 
 **Open questions:** none (deferred wiring: real LattePanda photography, KS env URL, final cooling/NVMe/cable TBD)
+
+### 2026-08-16: Remote desktop wallpaper (@heyeddi-design)
+
+**Context:** Browser XFCE webtop still shipped the stock linuxserver/Greybird backdrop; panel identity is HeyEddi.
+
+**Primary persona:** Casey / Morgan (everyday hub). Pattern borrowed: appliance hub canvas from `design.md` (paper + moss), landing chassis line-art. Memorable detail: wallpaper keeps the top-left icon field empty; mark + appliance sit in the lower-right.
+
+**We chose:** Token-faithful 1920×1080 PNG (`heyeddi-hub.png`), not a generated scene. Cont-init `50-wallpaper.sh` sets XFCE `last-image`.
+
+**We rejected:** Survival dark wallpaper (hurts default XFCE icon labels), purple/prepper art, busy photo compositing.
+
+**Open questions:** none

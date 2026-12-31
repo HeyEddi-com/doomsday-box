@@ -171,8 +171,11 @@ install_host_tools() {
   install -m 0750 -o root -g root "${HOST_ROOT}/scripts/prepare-golden.sh" /usr/local/sbin/doombox-prepare-golden
   install -m 0750 -o root -g root "${HOST_ROOT}/scripts/bake-golden.sh" /usr/local/sbin/doombox-bake-golden
   install -m 0750 -o root -g root "${HOST_ROOT}/scripts/install-compose-boot.sh" /usr/local/sbin/doombox-install-compose-boot
+  install -m 0750 -o root -g root "${HOST_ROOT}/scripts/handle-reboot-request.sh" \
+    /usr/local/sbin/doombox-handle-reboot-request
   install -m 0755 "${HOST_ROOT}/kiosk/claim_kiosk.py" /usr/local/lib/doombox/claim_kiosk.py
   install -m 0755 "${HOST_ROOT}/scripts/lib/update-apps-json.py" /usr/local/lib/doombox/update-apps-json.py
+  install -d -m 0755 /var/lib/doombox/power
 }
 
 ensure_service_user

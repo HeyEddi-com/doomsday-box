@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Offline-first personal cloud, inline network protection / ad-tarpit, local AI — local dashboard, **no forced cloud**.
+Offline-first personal cloud, inline network protection / ad-tarpit, local AI - local dashboard, **no forced cloud**.
 
 **Near-term:** founders code on boxes via authenticated browser desktop (Cursor). **Next:** flashable USB/golden disk so clones boot the hub **without SSH or per-machine bootstrap**.
 
@@ -16,20 +16,20 @@ Offline-first personal cloud, inline network protection / ad-tarpit, local AI �
 2. Offline-first  
 3. x86_64 primary (N100/N150); keep ARM64-compatible  
 4. Lean footprint; always set container `cpus` / `mem_limit`  
-5. **Boring host, moving apps** — Debian stable host; product features live in Compose images we control
+5. **Boring host, moving apps** - Debian stable host; product features live in Compose images we control
 
 ## Delivery status
 
 | Layer | Status |
 |-------|--------|
-| Host bootstrap (`box/host/`) | **Shipped** — Debian scripts, mDNS, claim kiosk/label, operator console, compose enable |
-| Compose gateway + API + dashboard | **Shipped** — claim/auth, dual skins, Home / Setup / Login / Settings |
-| Software CI | **Shipped** — dashboard, API, host smoke, compose smoke |
-| Browser remote desktop (KasmVNC webtop) | **Shipped (software)** — Settings toggle, `/desktop/` login redirect, apt cache restore; proven in compose |
+| Host bootstrap (`box/host/`) | **Shipped** - Debian scripts, mDNS, claim kiosk/label, operator console, compose enable |
+| Compose gateway + API + dashboard | **Shipped** - claim/auth, dual skins, Home / Setup / Login / Settings |
+| Software CI | **Shipped** - dashboard, API, host smoke, compose smoke |
+| Browser remote desktop (KasmVNC Debian webtop) | **Shipped (software)** - Settings toggle, `/desktop/` login redirect, Synaptic/GDebi, apt cache restore; proven in compose |
 | Browser VS Code (code-server) | Later optional profile (not Cursor) |
 | `/network`, `/apps`, `/ai`, `/founders` | Not started |
-| Boot-on-power compose | **Next** — systemd so hub starts with no manual `compose up` |
-| USB / golden appliance image | **Scripts done** — flash proof on N150 still pending (`GOLDEN.md`) |
+| Boot-on-power compose | **Next** - systemd so hub starts with no manual `compose up` |
+| USB / golden appliance image | **Scripts done** - flash proof on N150 still pending (`GOLDEN.md`) |
 | Product SSH path | Deferred (console break-glass only for now) |
 
 ## Host OS (locked)
@@ -42,27 +42,35 @@ Offline-first personal cloud, inline network protection / ad-tarpit, local AI �
 | **Dev / first reference** | Stock Debian (UEFI) + idempotent `box/host/scripts/bootstrap.sh` |
 | **Clone / friend-seed / factory** | USB or `.img.gz` with stack **already in the image**, compose **on boot**, fresh claim PIN per clone (`box/host/GOLDEN.md`) |
 
-Host stays minimal: kernel, Docker Engine, nftables, Wi‑Fi/AP helpers, sysctl. Not a general desktop — the **desktop for Cursor** lives in a Compose workspace, not on the host DE.
+Host stays minimal: kernel, Docker Engine, nftables, Wi‑Fi/AP helpers, sysctl. Not a general desktop - the **desktop for Cursor** lives in a Compose workspace, not on the host DE.
 
 **Host smoke:** headless + Docker + `/mnt/storage` + mDNS `box.local`/`doomsday.local` + nginx stub/gateway. Runbook: `box/host/RUNBOOK.md`.
 
 ## Updates (locked)
 
+**Canonical detail:** [`update-strategy.md`](update-strategy.md) (2026-08-13).
+
 | Layer | What updates | How | Cadence |
 |-------|--------------|-----|---------|
-| **Compose apps** (primary) | Our service images + pinned upstream tags | Dashboard / compose pull; digests preferred | Frequent; auto-update **within** a tested channel |
+| **Compose apps** (primary) | Digest-pinned stack from bake / channel manifest | Settings → Updates: **check + one-click apply** | We promote into `stable`; box never silent-applies |
 | **HeyEddi API + dashboard** | Our images | Same as apps | With app channel |
-| **Debian host packages** | security + stable point releases | `unattended-upgrades` (or equivalent) **within the same major** | Auto OK for security; reboot policy explicit |
-| **Debian major (LTS → LTS)** | e.g. 12 → 13 | **Manual / gated** major we test on our images + VM + hardware | Never silent; staged channel first |
+| **Debian host packages** | security (+ point) **within same major** | `unattended-upgrades` | Auto security OK; reboot prompted when needed |
+| **Debian major (LTS → LTS)** | e.g. 12 → 13 | New golden + full retest | Never unattended |
+
+### Bake vs pull (locked)
+
+- **USB / first boot:** baked images only - hub works **offline**.  
+- **Optional pull:** operator may later apply a HeyEddi **release manifest** (channel digests). Never default to upstream `latest`.  
+- **USB size:** ≥ **32 GiB** (64 GiB comfortable); webtop dominates.
 
 ### Our images (locked)
 
 We **maintain and publish** Doomsday Box images (registry we control), not “always `latest` from random upstreams” on customer boxes.
 
-1. Build/test on CI against **Debian bookworm**-shaped hosts (VM first).  
-2. Tag channels e.g. `stable` / `beta` (names TBD).  
-3. Auto-update customers only to images we have promoted into their channel.  
-4. Before a **Debian major** bump: rebuild host golden image + all our images, run regression (apps, nftables profiles, Ollama footprint), then open a new channel / upgrade path.
+1. Build/test on CI against **Debian bookworm**-shaped hosts (QEMU golden first, then hardware).  
+2. Channels: `stable` (ship), later `beta`.  
+3. Promote digests into the channel on our side; appliance applies only after operator confirm.  
+4. Before a **Debian major** bump: rebuild host golden + all our images, run regression, then open upgrade path.
 
 Upstream app images (Nextcloud, Kasm-class, Ollama, etc.) may be used as bases, but **what the box pulls** is our tagged/digest-pinned release.
 
@@ -111,9 +119,9 @@ Modular Compose overrides under `compose/services/` arrive with app profiles (re
 | Personal cloud | Compose app slots; Nextcloud **or** Immich (vote; default Nextcloud) | later |
 | Offline archives | Optional Kiwix-style packs | later |
 | Network | Dual-port bridge **and** single-port AP; tarpit optional | later |
-| Multi-box mesh | Optional 2–3 nodes | later |
+| Multi-box mesh | Optional 2-3 nodes | later |
 | VPN | WireGuard/Gluetun optional | later |
-| Local AI | Ollama + **`hermes3:8b`** (Hermes agents / tool-calling) + coder / low-power presets; embeddings for RAG | later — see `local-ai-hermes3.md` |
+| Local AI | Ollama + **`hermes3:8b`** (Hermes agents / tool-calling) + coder / low-power presets; embeddings for RAG | later - see `local-ai-hermes3.md` |
 | Scaling | Detect RAM/CPU; single-user default under 16GB | design when desktop lands |
 | Browser VS Code | Optional code-server profile | later; not Cursor |
 | SSH Remote | Optional Advanced pubkey | deferred |
@@ -121,11 +129,11 @@ Modular Compose overrides under `compose/services/` arrive with app profiles (re
 ## First-run unboxing (locked)
 
 1. Plug in power + network (or use AP setup path).  
-2. Wait for boot (~1–2 minutes).  
+2. Wait for boot (~1-2 minutes).  
 3. On a phone/laptop browser, open any of:
-   - `http://box.heyeddi.local` (preferred branded) or short `http://box.local` — hub skin  
-   - `http://doomsday.heyeddi.local` or short `http://doomsday.local` — doomsday skin  
-4. Complete `/setup` (**dashboard admin password**, claim PIN from sticker/console/kiosk — never from an API). No Linux desktop login required.  
+   - `http://box.heyeddi.local` (preferred branded) or short `http://box.local` - hub skin  
+   - `http://doomsday.heyeddi.local` or short `http://doomsday.local` - doomsday skin  
+4. Complete `/setup` (**dashboard admin password**, claim PIN from sticker/console/kiosk - never from an API). No Linux desktop login required.  
 5. Enable **Remote desktop** from Settings / Apps when ready to code on the box.  
 6. Other Advanced toggles stay optional for household use.
 
@@ -143,10 +151,10 @@ Same appliance, same API, same features. **Hostname picks the dashboard skin** (
 Rules:
 
 1. One codebase (`dashboard/`); theme + nav order + home widgets switch by hostname (user can also toggle skin in settings).  
-2. **No feature fork** — every capability reachable from both skins; only emphasis and layout differ.  
+2. **No feature fork** - every capability reachable from both skins; only emphasis and layout differ.  
 3. Advertise **branded names first** on quick-start / kiosk; keep short `.local` aliases for convenience.  
 4. Setup wizard works on any of the four names; after setup, bookmarks to any are fine.  
-5. Windows mDNS can be flaky for multi-label names — always show IP fallback in UI.
+5. Windows mDNS can be flaky for multi-label names - always show IP fallback in UI.
 
 ## Browser remote compute (locked product framing)
 

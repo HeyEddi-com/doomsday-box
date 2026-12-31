@@ -1,25 +1,31 @@
-Install VS Code or Cursor in this desktop
-========================================
+Install software in this desktop
+================================
 
-Do NOT use Ubuntu Software / PackageKit. They fail in this container
-(GDBus / Permission denied). Use the terminal.
+This is Debian. Cursor, VS Code, and Slack (amd64) are preinstalled
+in the Doomsday webtop image — open them from the applications menu.
 
-1) Download the Linux .deb into ~/Downloads (browser is fine).
+1) Preinstalled apps
 
-2) In a terminal:
+   Applications → Cursor / Visual Studio Code / Slack
+
+2) Debian packages (Firefox extras, git, codecs, …)
+
+   Applications menu → Package Manager
+   (also the Package Manager icon on the desktop)
+
+3) Extra downloaded .deb
+
+   Save the .deb in ~/Downloads, then double-click it.
+   Or: Applications → Install downloaded package
+
+4) Terminal (same as 3, for scripts)
 
    ~/bin/install-linux-editor.sh ~/Downloads/code_*.deb
-   # or for Cursor:
-   ~/bin/install-linux-editor.sh ~/Downloads/cursor_*.deb
+   ~/bin/install-linux-editor.sh ~/Downloads/cursor*.deb
 
-That installs via apt AND saves a copy under ~/cache/debs.
-
-Extra packages/.debs are cached: after each apt install, at desktop
-start, once a day, and when the desktop is stopped (not when you only
-close the browser tab). Lean N150 — no frequent polling. If this desktop
-container is recreated, those packages
-(Cursor, VS Code, and anything else you apt-installed) are restored.
+Extra apt packages are cached: after each install, at desktop start,
+once a day, and when the desktop is stopped (not when you only close
+the browser tab). If this container is recreated, those packages
+are restored.
 
 Projects stay in ~/workspace. Settings stay in ~/.config.
-
-Ignore: "Download is performed unsandboxed as root" and PackageKit errors.

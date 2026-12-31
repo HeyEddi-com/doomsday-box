@@ -97,3 +97,33 @@ export async function setRemoteDesktop(enabled: boolean): Promise<RemoteDesktopS
   if (!res.ok) throw new Error(await readError(res));
   return res.json() as Promise<RemoteDesktopStatus>;
 }
+
+export async function restartRemoteDesktop(): Promise<RemoteDesktopStatus> {
+  const res = await fetch("/api/apps/remote-desktop/restart", {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json() as Promise<RemoteDesktopStatus>;
+}
+
+export type PowerStatus = {
+  reboot_pending: boolean;
+  reboot_supported: boolean;
+  message: string;
+};
+
+export async function fetchPowerStatus(): Promise<PowerStatus> {
+  const res = await fetch("/api/power", { credentials: "include" });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json() as Promise<PowerStatus>;
+}
+
+export async function rebootBox(): Promise<PowerStatus> {
+  const res = await fetch("/api/power/reboot", {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json() as Promise<PowerStatus>;
+}

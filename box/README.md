@@ -1,4 +1,4 @@
-# `box/` — on-device Doomsday Box software
+# `box/` - on-device Doomsday Box software
 
 **Status:** stage-1 hub + optional remote desktop; USB golden image next (`host/GOLDEN.md`)  
 **Arches:** amd64 + arm64 from day one  
@@ -22,7 +22,7 @@ cp .env.example .env
 mkdir -p /tmp/doombox-storage/compose
 chmod -R a+rwx /tmp/doombox-storage   # api container user needs write access
 STORAGE_ROOT=/tmp/doombox-storage docker compose -f compose/docker-compose.yml --env-file .env up -d --build
-# open http://127.0.0.1:8080/
+# open http://127.0.0.1:${GATEWAY_HTTP_PORT}/  (box/.env; this workstation: 8089)
 ```
 
 ## Software tests (CI / local)
@@ -48,7 +48,7 @@ cd /path/to/heyeddi-doomsday-box/box/host
 sudo ./scripts/enable-compose-stack.sh
 # http://box.local/  → dashboard + /api
 
-# Browser remote desktop (Cursor host) — optional
+# Browser remote desktop (Cursor host) - optional
 sudo ./scripts/enable-remote-desktop.sh
 # sign in, then http://box.local/desktop/
 ```

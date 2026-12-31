@@ -1,7 +1,7 @@
-# Sample PC runbook — Debian → DoomBox host
+# Sample PC runbook - Debian → DoomBox host
 
 **Last updated:** 2026-08-13  
-**Hardware:** Intel N100/N150 (**amd64**) or ARM64 DIY (Pi / Orange Pi class). **Same bootstrap** — no arch fork.
+**Hardware:** Intel N100/N150 (**amd64**) or ARM64 DIY (Pi / Orange Pi class). **Same bootstrap** - no arch fork.
 
 ## 0. What you need
 
@@ -15,7 +15,7 @@
 On your workstation (example):
 
 ```bash
-# Identify the USB carefully — wrong device wipes the wrong disk
+# Identify the USB carefully - wrong device wipes the wrong disk
 lsblk
 # amd64 (N100/N150):
 sudo cp debian-12.*-amd64-netinst.iso /dev/sdX
@@ -33,7 +33,7 @@ During install:
 | Prompt | Choice |
 |--------|--------|
 | Firmware | UEFI (not legacy BIOS) |
-| Disk | Guided — use entire disk, wipe OK on prototypes |
+| Disk | Guided - use entire disk, wipe OK on prototypes |
 | Partitioning | All files in one partition is fine for v0; leave room later for a data disk |
 | Software selection | **SSH server** + standard system utilities. **Uncheck** GNOME/KDE/Xfce |
 | Root / sudo | Optional installer user is fine; bootstrap also creates **`heyeddi`** |
@@ -51,7 +51,7 @@ ip -br a
 
 ## 4. Get the bootstrap tree onto the box
 
-**Option A — git clone** (if the box has internet):
+**Option A - git clone** (if the box has internet):
 
 ```bash
 sudo apt-get update
@@ -60,7 +60,7 @@ git clone https://github.com/heyeddi/heyeddi-doomsday-box.git
 cd heyeddi-doomsday-box/box/host
 ```
 
-**Option B — scp from workstation** (offline-friendly):
+**Option B - scp from workstation** (offline-friendly):
 
 ```bash
 # on workstation, from repo root
@@ -77,9 +77,9 @@ sudo ./scripts/bootstrap.sh
 
 Creates:
 
-- **`heyeddi`** — maker, **password-locked** (no full sudo/docker; non-tech ignore forever)
-- **`doombox`** — locked service account
-- **sshd off** — no remote shell until a tech user opts in
+- **`heyeddi`** - maker, **password-locked** (no full sudo/docker; non-tech ignore forever)
+- **`doombox`** - locked service account
+- **sshd off** - no remote shell until a tech user opts in
 
 Re-run anytime; scripts are idempotent. Optional flags:
 
@@ -113,7 +113,7 @@ Non-tech households: stop at the browser. Do nothing here.
 # As root on the local console:
 sudo doombox-enable-operator --set-password
 
-# Remote shell (pubkey only — never password SSH). Still no full root.
+# Remote shell (pubkey only - never password SSH). Still no full root.
 sudo doombox-enable-operator --pubkey 'ssh-ed25519 AAAA…' --enable-ssh
 
 ssh heyeddi@box.local
@@ -124,7 +124,7 @@ ssh heyeddi@box.local
 sudo doombox-disable-remote-admin
 ```
 
-Internet app access (VPN / published services) is separate and will not use SSH — see SECURITY.md.
+Internet app access (VPN / published services) is separate and will not use SSH - see SECURITY.md.
 
 ## Failures
 
@@ -135,7 +135,7 @@ Internet app access (VPN / published services) is separate and will not use SSH 
 | Docker missing | Re-run bootstrap without `--skip-docker`; check `docker info` |
 | Wrong OS | Bootstrap expects Debian 12; use `--force` only for experiments |
 
-## 8. Claim PIN — how to test + match boxes
+## 8. Claim PIN - how to test + match boxes
 
 Codes are **minted by the box**, not checked into git. There is no universal test PIN.
 
@@ -146,7 +146,8 @@ cd box
 cp -n .env.example .env   # set STORAGE_ROOT if needed
 docker compose -f compose/docker-compose.yml --env-file .env up -d
 ./scripts/dev-claim-pin.sh          # prints working PIN
-# open http://127.0.0.1:8080/setup — enter PIN + a password ≥8 chars
+# open http://127.0.0.1:${GATEWAY_HTTP_PORT}/setup - enter PIN + a password ≥8 chars
+# (workstation box/.env is 8089 when :8080 is taken)
 ./scripts/dev-reset-claim.sh        # wipe + mint a fresh PIN for another try
 ```
 
@@ -155,7 +156,7 @@ docker compose -f compose/docker-compose.yml --env-file .env up -d
 ```bash
 sudo doombox-show-setup-pin           # read PIN on console / HDMI
 # from phone/laptop on LAN: http://box.local/setup
-# At the box console only (refuses SSH on purpose — no remote reclaim)
+# At the box console only (refuses SSH on purpose - no remote reclaim)
 sudo doombox-factory-reset-claim      # type RESET when prompted
 # restart API/compose, then show-setup-pin again
 ```
@@ -180,8 +181,8 @@ After claim, Home/Settings require the dashboard password (`/login`). Sessions a
 2. Optional once per image: `sudo cp conf/product.env.example /etc/doombox/product.env` (SKU / name).
 3. On that machine: `sudo doombox-export-claim-label`
 4. Print from the pack under `/mnt/storage/backups/labels/<SERIAL>/`:
-   - `label.html` — packing card (browser print)
-   - `label.zpl` — thermal printer (Code128 serial + QR claim PIN)
+   - `label.html` - packing card (browser print)
+   - `label.zpl` - thermal printer (Code128 serial + QR claim PIN)
 5. Apply sticker to **that** chassis. Ledger: `/mnt/storage/backups/claim-ledger.csv`.
 6. Ship. Customer claims with the sticker PIN. Details: [label/README.md](./label/README.md).
 
@@ -201,7 +202,7 @@ systemctl is-enabled doombox-compose.service
 
 Reboot once on the reference unit and confirm `http://box.local` comes back with **no** SSH and **no** manual `compose up`.
 
-Clone path (after the reference is proven): [GOLDEN.md](./GOLDEN.md) — `doombox-prepare-golden` → `doombox-bake-golden` → flash → power on.
+Clone path (after the reference is proven): [GOLDEN.md](./GOLDEN.md) - `doombox-prepare-golden` → `doombox-bake-golden` → flash → power on.
 
 ## Next after v0 smoke
 

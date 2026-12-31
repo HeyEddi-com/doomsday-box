@@ -13,11 +13,18 @@ Sovereign home hub software: offline-capable personal cloud, network protection,
 
 ## License
 
-GNU GPLv3 — see [`LICENSE`](LICENSE). Public v1.0 aligns with hardware ship; this repo may receive earlier commits.
+GNU GPLv3 - see [`LICENSE`](LICENSE). Public v1.0 aligns with hardware ship; this repo may receive earlier commits.
 
 ## Local setup (dev)
 
-See [`box/README.md`](box/README.md) for Compose quick start and software tests.
+```bash
+make help                 # common actions (golden VM, compose, tests)
+make golden-vm            # QEMU install-to-machine lab → http://127.0.0.1:18080/
+make compose-up           # host Docker stack → GATEWAY_HTTP_PORT in box/.env (8089 here)
+make test-fast            # dashboard + API
+```
+
+See [`box/README.md`](box/README.md) for Compose details and [`box/host/GOLDEN.md`](box/host/GOLDEN.md) for USB / golden imaging.
 
 On-box UI entry: `http://box.local` and `http://doomsday.local` (dual skins, same features). Architecture: [`.heyeddi/docs/product/box-architecture.md`](.heyeddi/docs/product/box-architecture.md). Roadmap / backlog: [`.heyeddi/docs/product/backlog.md`](.heyeddi/docs/product/backlog.md).
 

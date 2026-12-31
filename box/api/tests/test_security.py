@@ -44,7 +44,7 @@ def test_cors_allows_localhost_with_port(box):
     client, _, _, _ = box
     res = client.get(
         "/api/health",
-        headers={"Origin": "http://127.0.0.1:8080"},
+        headers={"Origin": "http://127.0.0.1:8089"},
     )
     assert res.status_code == 200
-    assert res.headers.get("access-control-allow-origin") == "http://127.0.0.1:8080"
+    assert res.headers.get("access-control-allow-origin") == "http://127.0.0.1:8089"

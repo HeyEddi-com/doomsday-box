@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Install a downloaded .deb via GDebi (not PackageKit / Ubuntu Software).
+set -euo pipefail
+if [[ "${EUID}" -eq 0 ]]; then
+  exec gdebi-gtk "$@"
+fi
+exec sudo --preserve-env=DISPLAY,XAUTHORITY,WAYLAND_DISPLAY,XDG_RUNTIME_DIR,DBUS_SESSION_BUS_ADDRESS \
+  gdebi-gtk "$@"

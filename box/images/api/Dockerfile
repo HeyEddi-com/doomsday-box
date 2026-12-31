@@ -7,6 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 ARG TARGETARCH
+# Curl downloads of docker CLI can reset on slow lab networks (exit 56).
+# Retry aggressively so golden provision does not die mid-compose-build.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends curl ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
@@ -16,11 +18,12 @@ RUN apt-get update \
        arm64) DOCKER_ARCH=aarch64; COMPOSE_ARCH=aarch64 ;; \
        *) echo "unsupported arch: ${TARGETARCH}" >&2; exit 1 ;; \
      esac \
-  && curl -fsSL "https://download.docker.com/linux/static/stable/${DOCKER_ARCH}/docker-27.5.1.tgz" \
+  && curl -fsSL --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 30 \
+       "https://download.docker.com/linux/static/stable/${DOCKER_ARCH}/docker-27.5.1.tgz" \
        | tar -xz -C /tmp \
   && mv /tmp/docker/docker /usr/local/bin/docker \
   && rm -rf /tmp/docker \
-  && curl -fsSL \
+  && curl -fsSL --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 30 \
        "https://github.com/docker/compose/releases/download/v2.32.4/docker-compose-linux-${COMPOSE_ARCH}" \
        -o /usr/local/bin/docker-compose \
   && chmod +x /usr/local/bin/docker /usr/local/bin/docker-compose

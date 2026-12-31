@@ -1,21 +1,21 @@
-# Host OS — Debian golden path (v0)
+# Host OS - Debian golden path (v0)
 
 **Status:** active  
 **Target:** Debian 12 (bookworm)  
-**CPU:** **amd64 (x86_64)** primary (N100/N150) **and arm64** DIY from day one — same bootstrap, no arch fork  
+**CPU:** **amd64 (x86_64)** primary (N100/N150) **and arm64** DIY from day one - same bootstrap, no arch fork  
 **Method:** stock Debian install → idempotent `scripts/bootstrap.sh`  
-**Clone path (active):** USB / golden `.img` per arch with stack already installed — see `GOLDEN.md`
+**Clone path (active):** USB / golden `.img` per arch with stack already installed - see `GOLDEN.md`
 
 ## Staged usable image
 
 | Stage | What you get | Proof |
 |-------|--------------|-------|
-| **Now** | Host bootstrap + hub + remote desktop (software) | compose `:8080` + Settings `/desktop/` |
+| **Now** | Host bootstrap + hub + remote desktop (software) | compose `GATEWAY_HTTP_PORT` (workstation `:8089`) + Settings `/desktop/` |
 | **Next** | USB golden flash proof on N150 (scripts ready) | `GOLDEN.md` |
 | **Then** | Household apps (cloud/AI/network) | Compose services |
 | **Factory** | Repeatable bake of `.img.gz` per arch | bake script (not in git as blobs) |
 
-One script path for both arches — never “amd64-only until later.”
+One script path for both arches - never “amd64-only until later.”
 
 ## What v0 delivers
 
@@ -23,7 +23,7 @@ One script path for both arches — never “amd64-only until later.”
 |------------|----|
 | Headless appliance (no desktop DE) | yes |
 | Operator `heyeddi` locked by default (OK forever for non-tech) | yes |
-| Opt-in remote admin (pubkey SSH only) | yes — `doombox-enable-operator` |
+| Opt-in remote admin (pubkey SSH only) | yes - `doombox-enable-operator` |
 | Locked service user `doombox` | yes |
 | Docker Engine | yes |
 | `/mnt/storage/` layout | yes |
@@ -90,7 +90,7 @@ host/
 
 Full dual-audience + internet rules: [SECURITY.md](./SECURITY.md). Maker path: [docs/MAKER.txt](./docs/MAKER.txt).
 
-`docker` group membership is root-equivalent — **neither** product account gets it. Compose runs via root/systemd; app files owned by `doombox`.
+`docker` group membership is root-equivalent - **neither** product account gets it. Compose runs via root/systemd; app files owned by `doombox`.
 
 ## Local container smoke (dev)
 
@@ -113,5 +113,5 @@ See [test/README.md](./test/README.md).
 
 - Boring host; product features move to Compose under `box/compose/` later.  
 - No telemetry packages.  
-- Customer path is browser setup — not a Linux desktop login.  
+- Customer path is browser setup - not a Linux desktop login.  
 - Storage root: `/mnt/storage/` (see project conventions).

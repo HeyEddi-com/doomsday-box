@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Install a .deb (VS Code / Cursor) inside linuxserver webtop.
-# Apt's _apt user cannot read ~/Downloads — copy to /tmp first.
+# Install a .deb (VS Code / Cursor) inside the Debian webtop.
+# Prefer the desktop "Install downloaded package" (GDebi) for GUI.
+# Copy to /tmp first so apt can always read the file.
 # Also caches the .deb under ~/cache/debs so a container recreate can reinstall.
 set -euo pipefail
 

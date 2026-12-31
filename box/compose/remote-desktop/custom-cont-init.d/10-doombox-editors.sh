@@ -8,7 +8,8 @@ mkdir -p \
   /config/Downloads /config/Desktop /config/workspace /config/bin \
   /config/cache/debs /config/cache/apt /config/cache/apt-archives/partial
 chmod a+rX /config /config/Downloads /config/Desktop /config/workspace \
-  /config/cache /config/cache/debs /config/cache/apt /config/cache/apt-archives || true
+  /config/cache /config/cache/debs /config/cache/apt || true
+chmod -R a+rwX /config/cache/apt-archives || true
 
 if [[ -d "${HELP}" ]]; then
   install -m 0755 "${HELP}/install-linux-editor.sh" /config/bin/install-linux-editor.sh

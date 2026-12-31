@@ -14,6 +14,9 @@ log "Dashboard typecheck + build"
   npm test
 )
 
+log "Golden image sanitize test"
+bash "${ROOT}/test/run-golden-sanitize-test.sh"
+
 log "API pytest"
 (
   cd "${ROOT}/api"

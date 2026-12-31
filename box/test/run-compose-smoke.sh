@@ -30,7 +30,11 @@ chmod a+rx "${HOST_STATE}"
 
 export STORAGE_ROOT="${STORAGE}"
 export DOOMBOX_HOST_STATE="${HOST_STATE}"
+if [[ -z "${GATEWAY_HTTP_PORT:-}" ]]; then
+  GATEWAY_HTTP_PORT="$(grep -E '^GATEWAY_HTTP_PORT=' "${ENV_FILE}" | head -1 | cut -d= -f2- || true)"
+fi
 export GATEWAY_HTTP_PORT="${GATEWAY_HTTP_PORT:-8080}"
+log "Gateway listen port ${GATEWAY_HTTP_PORT}"
 # Smoke must not pull webtop via API toggle
 export DOOMBOX_DOCKER_CONTROL=0
 
@@ -83,5 +87,12 @@ code="$(curl -s -o /dev/null -w '%{http_code}' "${BASE}/desktop/")"
 [[ "${code}" == "302" ]] || die "expected /desktop/ 302 without cookie, got ${code}"
 loc="$(curl -sI "${BASE}/desktop/" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')"
 [[ "${loc}" == *"/login?next=/desktop/"* ]] || die "expected Location /login?next=/desktop/, got ${loc}"
+
+log "Remote-desktop compose is Debian webtop (no image pull)"
+cfg="$("${COMPOSE[@]}" --profile remote-desktop config)"
+echo "${cfg}" | grep -q 'heyeddi/doombox-webtop' || die "expected heyeddi/doombox-webtop image"
+echo "${cfg}" | grep -q 'debian-xfce' || die "expected debian-xfce webtop base"
+echo "${cfg}" | grep -F 'SELKIES_UI_SIDEBAR_SHOW_APPS' | grep -Fq 'false|locked' \
+  || die "expected SELKIES_UI_SIDEBAR_SHOW_APPS=false|locked"
 
 log "Compose stack smoke OK"

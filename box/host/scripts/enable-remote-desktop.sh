@@ -71,7 +71,7 @@ done
 # Mark desired state for the dashboard (locked; never wipe on corrupt JSON)
 python3 "${update_apps_json}" --key remote_desktop --value true
 
-log "Starting remote-desktop profile (pull may take a few minutes if image not cached)"
+log "Starting remote-desktop profile (uses pre-built image when present)"
 docker compose -f compose/docker-compose.yml --env-file .env --profile remote-desktop up -d remote-desktop
 
 log "Desktop starting. Sign in to the hub, then open http://box.local/desktop/"

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HeyEddi wallpaper
+Comment=Set the HeyEddi hub wallpaper
+Exec=/usr/local/bin/doombox-set-wallpaper
+X-XFCE-Autostart-Override=true
+StartupNotify=false
+Terminal=false
+Hidden=false

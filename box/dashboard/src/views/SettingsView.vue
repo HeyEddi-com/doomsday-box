@@ -13,9 +13,13 @@ import { detectSkin } from "../skin";
 import { useI18n, type Locale } from "../i18n";
 import {
   fetchOperatorStatus,
+  fetchPowerStatus,
   fetchRemoteDesktop,
+  rebootBox,
+  restartRemoteDesktop,
   setRemoteDesktop,
   type OperatorStatus,
+  type PowerStatus,
   type RemoteDesktopStatus,
 } from "../api";
 
@@ -28,7 +32,17 @@ const desktopError = ref("");
 const desktopLoading = ref(true);
 /** True while POST is in flight or while waiting for container Ready after enable. */
 const desktopBusy = ref(false);
+/** True while a restart was requested and we are waiting for Ready again. */
+const desktopRestarting = ref(false);
+const desktopUpAgain = ref(false);
+const power = ref<PowerStatus | null>(null);
+const powerError = ref("");
+const boxRebooting = ref(false);
+const boxUpAgain = ref(false);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+let upAgainTimer: ReturnType<typeof setTimeout> | null = null;
+let powerPollTimer: ReturnType<typeof setInterval> | null = null;
+let boxUpAgainTimer: ReturnType<typeof setTimeout> | null = null;
 
 const lead = computed(() =>
   skin === "doomsday"
@@ -43,12 +57,14 @@ const localeOptions = computed(() => [
 
 const isStarting = computed(
   () =>
+    !desktopRestarting.value &&
     Boolean(desktop.value?.desired) &&
     (desktopBusy.value || !desktop.value?.running),
 );
 
 const isStopping = computed(
   () =>
+    !desktopRestarting.value &&
     Boolean(desktop.value) &&
     !desktop.value!.desired &&
     (desktopBusy.value || desktop.value!.running),
@@ -56,6 +72,7 @@ const isStopping = computed(
 
 const statusPill = computed(() => {
   if (!desktop.value) return t.value("remoteDesktopOff");
+  if (desktopRestarting.value) return t.value("remoteDesktopRestarting");
   if (isStopping.value) return t.value("remoteDesktopStopping");
   if (desktop.value.running) return t.value("remoteDesktopRunning");
   if (isStarting.value) return t.value("remoteDesktopStarting");
@@ -86,12 +103,22 @@ function startPollUntilSettled(wantRunning: boolean) {
           : !desktop.value?.running;
         if (done || tries >= 120) {
           // ~4 min at 2s interval
+          const wasRestart = desktopRestarting.value;
           desktopBusy.value = false;
+          desktopRestarting.value = false;
           stopPoll();
+          if (wasRestart && done && wantRunning) {
+            desktopUpAgain.value = true;
+            if (upAgainTimer) clearTimeout(upAgainTimer);
+            upAgainTimer = setTimeout(() => {
+              desktopUpAgain.value = false;
+            }, 8000);
+          }
         }
       } catch {
         if (tries >= 120) {
           desktopBusy.value = false;
+          desktopRestarting.value = false;
           stopPoll();
         }
       }
@@ -106,8 +133,25 @@ onMounted(async () => {
     opError.value = e instanceof Error ? e.message : "operator status unavailable";
   }
   try {
+    power.value = await fetchPowerStatus();
+    if (power.value.reboot_pending) {
+      boxRebooting.value = true;
+      startPowerPollUntilUp();
+    }
+  } catch (e) {
+    powerError.value = e instanceof Error ? e.message : "power status unavailable";
+  }
+  try {
     await refreshDesktop();
-    if (desktop.value?.desired && !desktop.value.running) {
+    if (
+      desktop.value?.desired &&
+      !desktop.value.running &&
+      desktop.value.message.toLowerCase().includes("restart")
+    ) {
+      desktopBusy.value = true;
+      desktopRestarting.value = true;
+      startPollUntilSettled(true);
+    } else if (desktop.value?.desired && !desktop.value.running) {
       desktopBusy.value = true;
       startPollUntilSettled(true);
     } else if (!desktop.value?.desired && desktop.value?.running) {
@@ -122,7 +166,96 @@ onMounted(async () => {
   }
 });
 
-onUnmounted(() => stopPoll());
+onUnmounted(() => {
+  stopPoll();
+  stopPowerPoll();
+  if (upAgainTimer) clearTimeout(upAgainTimer);
+  if (boxUpAgainTimer) clearTimeout(boxUpAgainTimer);
+});
+
+function stopPowerPoll() {
+  if (powerPollTimer) {
+    clearInterval(powerPollTimer);
+    powerPollTimer = null;
+  }
+}
+
+function startPowerPollUntilUp() {
+  stopPowerPoll();
+  let tries = 0;
+  let sawDown = false;
+  const started = Date.now();
+  powerPollTimer = setInterval(() => {
+    void (async () => {
+      tries += 1;
+      try {
+        const res = await fetch("/api/health", { credentials: "include" });
+        if (!res.ok) {
+          sawDown = true;
+          return;
+        }
+        const elapsed = Date.now() - started;
+        // Hub answered: either we saw it go down, or enough time passed for a soft blip.
+        if (sawDown || elapsed >= 15000) {
+          boxRebooting.value = false;
+          stopPowerPoll();
+          try {
+            power.value = await fetchPowerStatus();
+          } catch {
+            /* ignore */
+          }
+          boxUpAgain.value = true;
+          if (boxUpAgainTimer) clearTimeout(boxUpAgainTimer);
+          boxUpAgainTimer = setTimeout(() => {
+            boxUpAgain.value = false;
+          }, 10000);
+        }
+      } catch {
+        sawDown = true;
+        if (tries >= 180) {
+          // ~6 min
+          boxRebooting.value = false;
+          stopPowerPoll();
+          powerError.value = "Timed out waiting for the box to come back.";
+        }
+      }
+    })();
+  }, 2000);
+}
+
+async function onRebootBox() {
+  if (!window.confirm(t.value("settingsPowerRebootConfirm"))) return;
+  powerError.value = "";
+  boxUpAgain.value = false;
+  boxRebooting.value = true;
+  try {
+    power.value = await rebootBox();
+    startPowerPollUntilUp();
+  } catch (e) {
+    boxRebooting.value = false;
+    powerError.value = e instanceof Error ? e.message : "reboot failed";
+    try {
+      power.value = await fetchPowerStatus();
+    } catch {
+      /* keep error */
+    }
+  }
+}
+
+async function onRefreshPower() {
+  try {
+    const res = await fetch("/api/health", { credentials: "include" });
+    if (res.ok) {
+      power.value = await fetchPowerStatus();
+      if (!power.value.reboot_pending) {
+        boxRebooting.value = false;
+        stopPowerPoll();
+      }
+    }
+  } catch (e) {
+    powerError.value = e instanceof Error ? e.message : "power status unavailable";
+  }
+}
 
 async function onRefreshDesktop() {
   try {
@@ -132,6 +265,7 @@ async function onRefreshDesktop() {
       (!desktop.value?.desired && !desktop.value?.running)
     ) {
       desktopBusy.value = false;
+      desktopRestarting.value = false;
       stopPoll();
     }
   } catch (e) {
@@ -140,8 +274,40 @@ async function onRefreshDesktop() {
   }
 }
 
+async function onRestartDesktop() {
+  if (!desktop.value?.desired) return;
+  if (!window.confirm(t.value("remoteDesktopRestartConfirm"))) return;
+  desktopError.value = "";
+  desktopUpAgain.value = false;
+  desktopBusy.value = true;
+  desktopRestarting.value = true;
+  if (desktop.value) {
+    desktop.value = {
+      ...desktop.value,
+      running: false,
+      message: t.value("remoteDesktopRestartingBody"),
+    };
+  }
+  try {
+    desktop.value = await restartRemoteDesktop();
+    startPollUntilSettled(true);
+  } catch (e) {
+    desktopError.value = e instanceof Error ? e.message : "restart failed";
+    desktopBusy.value = false;
+    desktopRestarting.value = false;
+    stopPoll();
+    try {
+      await refreshDesktop();
+    } catch {
+      /* keep error */
+    }
+  }
+}
+
 async function toggleDesktop(enabled: boolean) {
   desktopError.value = "";
+  desktopUpAgain.value = false;
+  desktopRestarting.value = false;
   desktopBusy.value = true;
 
   // Optimistic UI so the toggle and pills match immediately
@@ -212,13 +378,13 @@ async function toggleDesktop(enabled: boolean) {
           <ToggleSwitch
             input-id="remote-desktop-toggle"
             :model-value="desktop.desired"
-            :disabled="desktopBusy"
+            :disabled="desktopBusy || desktopRestarting"
             @update:model-value="(v: boolean) => toggleDesktop(v)"
           />
         </div>
 
         <div
-          v-if="isStarting || isStopping"
+          v-if="isStarting || isStopping || desktopRestarting"
           class="desktop-loading"
           role="status"
           aria-live="polite"
@@ -230,10 +396,22 @@ async function toggleDesktop(enabled: boolean) {
           />
           <div>
             <p class="desktop-loading-title">
-              {{ isStopping ? t("remoteDesktopStopping") : t("remoteDesktopStarting") }}
+              {{
+                desktopRestarting
+                  ? t("remoteDesktopRestarting")
+                  : isStopping
+                    ? t("remoteDesktopStopping")
+                    : t("remoteDesktopStarting")
+              }}
             </p>
             <p class="advanced-note" style="margin: 0">
-              {{ isStopping ? t("remoteDesktopStoppingBody") : t("remoteDesktopStartingBody") }}
+              {{
+                desktopRestarting
+                  ? t("remoteDesktopRestartingBody")
+                  : isStopping
+                    ? t("remoteDesktopStoppingBody")
+                    : t("remoteDesktopStartingBody")
+              }}
             </p>
           </div>
         </div>
@@ -247,28 +425,45 @@ async function toggleDesktop(enabled: boolean) {
             t("remoteDesktopControlOn")
           }}</span>
         </p>
-        <p v-if="!isStarting && !isStopping" class="advanced-note">{{ desktop.message }}</p>
+        <Message
+          v-if="desktopUpAgain && !desktopRestarting"
+          severity="success"
+          :closable="false"
+          class="desktop-protect"
+        >
+          {{ t("remoteDesktopUpAgain") }}
+        </Message>
+        <p v-if="!isStarting && !isStopping && !desktopRestarting" class="advanced-note">
+          {{ desktop.message }}
+        </p>
         <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem">
           <a
             class="desktop-open-link"
             href="/desktop/"
             target="_blank"
             rel="noopener noreferrer"
-            :aria-disabled="!desktop.running"
-            :class="{ 'is-disabled': !desktop.running }"
-            @click="(e) => { if (!desktop?.running) e.preventDefault(); }"
+            :aria-disabled="!desktop.running || desktopRestarting"
+            :class="{ 'is-disabled': !desktop.running || desktopRestarting }"
+            @click="(e) => { if (!desktop?.running || desktopRestarting) e.preventDefault(); }"
           >
             {{ t("remoteDesktopOpen") }}
           </a>
           <Button
-            v-if="isStarting || isStopping"
+            v-if="desktop.desired && !desktopRestarting && !isStarting && !isStopping"
+            severity="secondary"
+            :label="t('remoteDesktopRestart')"
+            :disabled="desktopBusy"
+            @click="onRestartDesktop"
+          />
+          <Button
+            v-if="isStarting || isStopping || desktopRestarting"
             severity="secondary"
             :label="t('remoteDesktopRefresh')"
             @click="onRefreshDesktop"
           />
         </div>
         <p
-          v-if="!desktop.running && !isStarting && !isStopping"
+          v-if="!desktop.running && !isStarting && !isStopping && !desktopRestarting"
           class="advanced-note"
           style="margin-top: 0.75rem"
         >
@@ -284,7 +479,42 @@ async function toggleDesktop(enabled: boolean) {
 
     <div class="panel">
       <h2>{{ t("settingsPower") }}</h2>
-      <p class="muted" style="margin: 0">{{ t("settingsPowerBody") }}</p>
+      <p class="muted">{{ t("settingsPowerBody") }}</p>
+      <Message v-if="powerError" severity="warn" :closable="false">{{ powerError }}</Message>
+      <div v-if="boxRebooting" class="desktop-loading" role="status" aria-live="polite">
+        <ProgressSpinner
+          style="width: 2rem; height: 2rem"
+          stroke-width="6"
+          animation-duration="0.9s"
+        />
+        <div>
+          <p class="desktop-loading-title">{{ t("settingsPowerRebooting") }}</p>
+          <p class="advanced-note" style="margin: 0">{{ t("settingsPowerRebootingBody") }}</p>
+        </div>
+      </div>
+      <Message
+        v-else-if="boxUpAgain"
+        severity="success"
+        :closable="false"
+        class="desktop-protect"
+      >
+        {{ t("settingsPowerUpAgain") }}
+      </Message>
+      <p v-else-if="power" class="advanced-note">{{ power.message }}</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem">
+        <Button
+          v-if="!boxRebooting"
+          severity="danger"
+          :label="t('settingsPowerReboot')"
+          @click="onRebootBox"
+        />
+        <Button
+          v-else
+          severity="secondary"
+          :label="t('settingsPowerRefresh')"
+          @click="onRefreshPower"
+        />
+      </div>
     </div>
 
     <Accordion class="panel" :value="[]" multiple>

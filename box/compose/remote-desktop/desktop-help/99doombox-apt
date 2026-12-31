@@ -1,3 +1,5 @@
 # Persist apt downloads + refresh manifest after every install.
+# Apt's _apt sandbox cannot read ~/Downloads in this container — run as root.
+APT::Sandbox::User "root";
 Dir::Cache::Archives "/config/cache/apt-archives/";
 DPkg::Post-Invoke { "/usr/local/share/doombox-desktop-help/doombox-sync-apt-cache.sh || true"; };
