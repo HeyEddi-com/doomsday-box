@@ -78,10 +78,17 @@ log "Lab virtual size:"
 qemu-img info "${DISK_IMG}" || die "qemu-img info failed (raise memlock: sudo prlimit --pid \$\$ --memlock=unlimited:unlimited)"
 
 log "Converting qcow2 → raw ${RAW_IMG} (sparse; can take several minutes)"
-rm -f "${RAW_IMG}"
-if ! qemu-img convert -p -f qcow2 -O raw -S 4k "${DISK_IMG}" "${RAW_IMG}"; then
+# Work on a .partial file so an image with lab logins never has the final name.
+PARTIAL="${RAW_IMG}.partial"
+rm -f "${RAW_IMG}" "${RAW_IMG}.gz" "${PARTIAL}"
+if ! qemu-img convert -p -f qcow2 -O raw -S 4k "${DISK_IMG}" "${PARTIAL}"; then
   die "qemu-img convert failed (io_uring/memlock? sudo prlimit --pid \$\$ --memlock=unlimited:unlimited)"
 fi
+if ! "${HOST_ROOT}/scripts/sanitize-golden-image.sh" "${PARTIAL}"; then
+  rm -f "${PARTIAL}"
+  die "could not remove lab logins; no image was written"
+fi
+mv -f "${PARTIAL}" "${RAW_IMG}"
 sync
 log "Raw image $(du -h "${RAW_IMG}" | awk '{print $1}') on disk, $(qemu-img info "${RAW_IMG}" | awk '/virtual size/{print $3 $4}')"
 

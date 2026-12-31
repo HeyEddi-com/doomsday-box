@@ -52,6 +52,13 @@ jobs:
       - name: Run Debian bootstrap smoke
         run: bash box/host/test/run-container-smoke.sh
 
+  golden-sanitize:
+    name: Golden image sanitize
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash box/test/run-golden-sanitize-test.sh
+
   compose-smoke:
     name: Compose stack smoke
     runs-on: ubuntu-latest

@@ -97,6 +97,8 @@ lsblk                                      # pick the stick (whole disk)
 make golden-flash USB=/dev/sdX CONFIRM=YES
 ```
 
+The export locks every account password in the image and removes the cloud-init copy of the lab user-data (`sanitize-golden-image.sh`). The QEMU lab keeps `root` / `doombox` for provisioning; a flashed box has no password login until `doombox-enable-operator`. Images exported before this step still accept the lab password: export them again.
+
 Need **≥ 32 GiB** USB for the current lab disk (32G virtual). For factory clones: on serial run `doombox-prepare-golden`, **stop the VM before it reboots**, then export - otherwise every stick shares the lab claim identity.
 
 ## Lab VM (workstation, not a flash stick)
