@@ -77,7 +77,16 @@ const messages = {
     settingsUpdates: "Updates",
     settingsUpdatesBody: "Signed update channel lands in a later stage. The box stays usable offline without it.",
     settingsPower: "Power",
-    settingsPowerBody: "Reboot and shutdown controls will appear here for owners on the local network.",
+    settingsPowerBody:
+      "Reboot the whole appliance when the hub or Docker is stuck. Prefer Restart desktop above for XFCE/Selkies issues.",
+    settingsPowerReboot: "Reboot box",
+    settingsPowerRebootConfirm:
+      "Reboot this box? The hub will go offline for a minute, then come back on its own.",
+    settingsPowerRebooting: "Rebooting…",
+    settingsPowerRebootingBody:
+      "Waiting for the hub to come back. Keep this tab open — it will reconnect automatically.",
+    settingsPowerUpAgain: "Box is up again.",
+    settingsPowerRefresh: "Check status",
     localeLabel: "Language",
     localeEn: "English",
     localeEs: "Español",
@@ -111,14 +120,21 @@ const messages = {
     remoteDesktopOpen: "Open remote desktop",
     remoteDesktopOpenHint: "Turn it on and wait until status shows Ready, then open the link in a new tab.",
     remoteDesktopStartingBody:
-      "Starting the desktop. First run downloads a large image — this can take several minutes. Keep this tab open.",
+      "Starting the desktop from the image already on this box. First enable can take a minute while the container boots — not a multi-gigabyte download.",
     remoteDesktopStoppingBody: "Stopping the desktop. This usually finishes in a few seconds.",
     remoteDesktopRefresh: "Refresh status",
     remoteDesktopEnable: "Enable",
     remoteDesktopDisable: "Disable",
     remoteDesktopBusy: "Updating…",
+    remoteDesktopRestart: "Restart desktop",
+    remoteDesktopRestartConfirm:
+      "Restart the remote desktop? Open desktop tabs will disconnect until it is Ready again.",
+    remoteDesktopRestarting: "Restarting…",
+    remoteDesktopRestartingBody:
+      "Recreating the desktop container. Status returns to Ready when it is up again.",
+    remoteDesktopUpAgain: "Desktop is up again.",
     remoteDesktopHint:
-      "First start may take a few minutes while the desktop image downloads.",
+      "Desktop image is pre-installed on golden / USB builds. Enable starts the container (usually under a minute).",
     homeRemoteDesktop: "Remote desktop",
     homeRemoteDesktopOpen: "Open remote desktop",
     homeRemoteDesktopSettings: "Manage in Settings",
@@ -176,7 +192,15 @@ const messages = {
       "El canal de actualizaciones firmadas llega en una etapa posterior. La caja sigue usable sin conexión.",
     settingsPower: "Energía",
     settingsPowerBody:
-      "Reinicio y apagado aparecerán aquí para propietarios en la red local.",
+      "Reinicia todo el aparato si el hub o Docker se traban. Prefiere Reiniciar escritorio arriba para problemas de XFCE/Selkies.",
+    settingsPowerReboot: "Reiniciar caja",
+    settingsPowerRebootConfirm:
+      "¿Reiniciar esta caja? El hub se apagará unos minutos y volverá solo.",
+    settingsPowerRebooting: "Reiniciando…",
+    settingsPowerRebootingBody:
+      "Esperando a que el hub vuelva. Deja esta pestaña abierta — se reconectará sola.",
+    settingsPowerUpAgain: "La caja ya está arriba.",
+    settingsPowerRefresh: "Comprobar estado",
     localeLabel: "Idioma",
     localeEn: "English",
     localeEs: "Español",
@@ -211,14 +235,21 @@ const messages = {
     remoteDesktopOpenHint:
       "Actívalo y espera a que el estado diga Listo; luego abre el enlace en una pestaña nueva.",
     remoteDesktopStartingBody:
-      "Arrancando el escritorio. La primera vez descarga una imagen grande — puede tardar varios minutos. Deja esta pestaña abierta.",
+      "Arrancando el escritorio desde la imagen ya instalada en esta caja. El primer encendido puede tardar un minuto (arranque del contenedor), no una descarga de varios GB.",
     remoteDesktopStoppingBody: "Deteniendo el escritorio. Suele tardar unos segundos.",
     remoteDesktopRefresh: "Actualizar estado",
     remoteDesktopEnable: "Activar",
     remoteDesktopDisable: "Desactivar",
     remoteDesktopBusy: "Actualizando…",
+    remoteDesktopRestart: "Reiniciar escritorio",
+    remoteDesktopRestartConfirm:
+      "¿Reiniciar el escritorio remoto? Las pestañas abiertas se desconectarán hasta que vuelva a Listo.",
+    remoteDesktopRestarting: "Reiniciando…",
+    remoteDesktopRestartingBody:
+      "Recreando el contenedor del escritorio. El estado vuelve a Listo cuando esté arriba de nuevo.",
+    remoteDesktopUpAgain: "El escritorio ya está arriba.",
     remoteDesktopHint:
-      "El primer arranque puede tardar unos minutos mientras se descarga la imagen.",
+      "En imagen golden/USB el escritorio ya viene preinstalado. Activar solo arranca el contenedor (suele ser menos de un minuto).",
     homeRemoteDesktop: "Escritorio remoto",
     homeRemoteDesktopOpen: "Abrir escritorio remoto",
     homeRemoteDesktopSettings: "Gestionar en Ajustes",

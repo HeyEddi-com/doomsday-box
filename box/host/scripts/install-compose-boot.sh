@@ -43,7 +43,8 @@ while [[ $# -gt 0 ]]; do
 Usage: sudo ./scripts/install-compose-boot.sh [--pull-remote-desktop]
 
 Installs /etc/default/doombox, compose up/down helpers, first-boot + compose
-systemd units, and enables them. Does not build images (enable-compose-stack does).
+systemd units, and enables them. Core images are built by enable-compose-stack.
+--pull-remote-desktop also builds the Debian webtop (Synaptic / GDebi).
 EOF
       exit 0
       ;;
@@ -60,6 +61,7 @@ DOOMBOX_BOX_ROOT="${DOOMBOX_BOX_ROOT:-${BOX_ROOT}}"
 
 install -d -m 0755 /etc/default
 install -d -m 0755 /var/lib/doombox
+install -d -m 0755 /var/lib/doombox/power
 install -d -m 0755 /usr/local/sbin
 install -d -m 0755 /usr/local/lib/doombox
 install -d -m 0755 /etc/systemd/system
@@ -80,6 +82,8 @@ install -m 0750 -o root -g root "${HOST_ROOT}/scripts/first-boot.sh" /usr/local/
 install -m 0750 -o root -g root "${HOST_ROOT}/scripts/prepare-golden.sh" /usr/local/sbin/doombox-prepare-golden
 install -m 0750 -o root -g root "${HOST_ROOT}/scripts/bake-golden.sh" /usr/local/sbin/doombox-bake-golden
 install -m 0750 -o root -g root "${HOST_ROOT}/scripts/install-compose-boot.sh" /usr/local/sbin/doombox-install-compose-boot
+install -m 0750 -o root -g root "${HOST_ROOT}/scripts/handle-reboot-request.sh" \
+  /usr/local/sbin/doombox-handle-reboot-request
 
 install -m 0644 \
   "${HOST_ROOT}/conf/systemd/doombox-first-boot.service" \
@@ -87,13 +91,22 @@ install -m 0644 \
 install -m 0644 \
   "${HOST_ROOT}/conf/systemd/doombox-compose.service" \
   /etc/systemd/system/doombox-compose.service
+install -m 0644 \
+  "${HOST_ROOT}/conf/systemd/doombox-reboot.service" \
+  /etc/systemd/system/doombox-reboot.service
+install -m 0644 \
+  "${HOST_ROOT}/conf/systemd/doombox-reboot.path" \
+  /etc/systemd/system/doombox-reboot.path
 
 if [[ "${PULL_REMOTE}" -eq 1 ]]; then
-  log "Pre-pulling remote-desktop profile images (desktop stays off until Settings enable)"
+  log "Building remote-desktop image (Debian webtop + Synaptic + Cursor/VS Code/Slack; skip pulling :local tags)"
   (
     cd "${DOOMBOX_BOX_ROOT}"
     [[ -f .env ]] || cp .env.example .env
-    docker compose -f compose/docker-compose.yml --env-file .env --profile remote-desktop pull
+    # Build our webtop (FROM debian-xfce). `compose pull remote-desktop` would
+    # try heyeddi/doombox-webtop:local on a registry and fail.
+    docker compose -f compose/docker-compose.yml --env-file .env --profile remote-desktop \
+      build --pull remote-desktop
   )
 fi
 
@@ -101,10 +114,12 @@ if doombox_has_systemd; then
   systemctl daemon-reload
   systemctl enable doombox-first-boot.service
   systemctl enable doombox-compose.service
+  systemctl enable doombox-reboot.path
+  systemctl start doombox-reboot.path
   # Run first-boot once now (no-op for claim on non-clone); then ensure stack is up.
   systemctl start doombox-first-boot.service || true
   systemctl start doombox-compose.service
-  log "Enabled + started doombox-compose.service"
+  log "Enabled + started doombox-compose.service (+ reboot path watcher)"
 else
   log "No systemd — helpers installed; start manually: doombox-compose-up"
 fi

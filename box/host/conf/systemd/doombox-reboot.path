@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch for DoomBox hub reboot request
+Documentation=file:///opt/doombox/host/GOLDEN.md
+
+[Path]
+PathExists=/var/lib/doombox/power/reboot-requested
+
+[Install]
+WantedBy=multi-user.target

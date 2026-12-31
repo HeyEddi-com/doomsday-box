@@ -10,7 +10,7 @@
 
 | Stage | What you get | Proof |
 |-------|--------------|-------|
-| **Now** | Host bootstrap + hub + remote desktop (software) | compose `:8080` + Settings `/desktop/` |
+| **Now** | Host bootstrap + hub + remote desktop (software) | compose `GATEWAY_HTTP_PORT` (workstation `:8089`) + Settings `/desktop/` |
 | **Next** | USB golden flash proof on N150 (scripts ready) | `GOLDEN.md` |
 | **Then** | Household apps (cloud/AI/network) | Compose services |
 | **Factory** | Repeatable bake of `.img.gz` per arch | bake script (not in git as blobs) |

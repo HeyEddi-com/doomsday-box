@@ -5,7 +5,15 @@
 services:
   remote-desktop:
     profiles: ["remote-desktop"]
-    image: ${REMOTE_DESKTOP_IMAGE:-lscr.io/linuxserver/webtop:ubuntu-xfce}
+    build:
+      context: ../../images/remote-desktop
+      dockerfile: Dockerfile
+      args:
+        WEBTOP_BASE: ${REMOTE_DESKTOP_BASE:-lscr.io/linuxserver/webtop:debian-xfce}
+        # Cursor + VS Code + Slack (amd64 Slack only). Set 0 for a leaner CI image.
+        INSTALL_PREBUILT_APPS: ${INSTALL_PREBUILT_APPS:-1}
+        SLACK_VERSION: ${SLACK_VERSION:-}
+    image: ${REMOTE_DESKTOP_IMAGE:-heyeddi/doombox-webtop:local}
     container_name: doombox-remote-desktop
     restart: unless-stopped
     environment:
@@ -22,6 +30,9 @@ services:
       MAX_RES: ${REMOTE_DESKTOP_MAX_RES:-1920x1080}
       SELKIES_MANUAL_WIDTH: ${REMOTE_DESKTOP_WIDTH:-1280}
       SELKIES_MANUAL_HEIGHT: ${REMOTE_DESKTOP_HEIGHT:-720}
+      # Hide broken Selkies "Install apps" / proot-apps sidebar (use Synaptic instead).
+      # |locked keeps the toggle out of the client UI.
+      SELKIES_UI_SIDEBAR_SHOW_APPS: "false|locked"
     volumes:
       - ${STORAGE_ROOT:-/mnt/storage}/remote-desktop:/config:rw
       - ${STORAGE_ROOT:-/mnt/storage}/workspace:/config/workspace:rw

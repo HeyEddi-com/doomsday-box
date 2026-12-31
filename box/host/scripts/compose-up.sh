@@ -27,6 +27,7 @@ command -v docker >/dev/null || die "docker required"
 
 install -d -m 0755 "${STORAGE}/compose"
 install -d -m 0755 /var/lib/doombox
+install -d -m 0755 /var/lib/doombox/power
 
 cd "${ROOT}"
 if [[ ! -f .env ]]; then

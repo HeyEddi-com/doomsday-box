@@ -20,11 +20,15 @@ services:
     restart: unless-stopped
     volumes:
       - ${STORAGE_ROOT:-/mnt/storage}:/mnt/storage:rw
-      # Read-only host marker for Advanced → remote admin status (optional on pure compose)
+      # Read-only host markers (remote-admin, …)
       - ${DOOMBOX_HOST_STATE:-/var/lib/doombox}:/var/lib/doombox:ro
+      # Hub Settings → Power reboot request (API writes; host path unit reboots)
+      - ${DOOMBOX_HOST_STATE:-/var/lib/doombox}/power:/var/lib/doombox/power:rw
       # UI Enable/Disable for remote desktop (authenticated admin only)
       - ${DOOMBOX_DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
-      - ${DOOMBOX_BOX_ROOT:-..}:/box:ro
+      - ${DOOMBOX_HOST_BOX_ROOT:-${DOOMBOX_BOX_ROOT:-..}}:/box:ro
+      # Same tree at the host path so `docker compose` bind sources resolve for the daemon
+      - ${DOOMBOX_HOST_BOX_ROOT:-/opt/doombox}:/opt/doombox:ro
     environment:
       # Always the in-container path; host maps STORAGE_ROOT → /mnt/storage
       DOOMBOX_STORAGE: /mnt/storage
@@ -32,6 +36,8 @@ services:
       DOOMBOX_ENV: appliance
       DOOMBOX_DOCKER_CONTROL: ${DOOMBOX_DOCKER_CONTROL:-1}
       DOOMBOX_BOX_ROOT: /box
+      # Host path for compose-via-docker.sock (bind mounts must not use /box/…)
+      DOOMBOX_HOST_BOX_ROOT: ${DOOMBOX_HOST_BOX_ROOT:-/opt/doombox}
       DOOMBOX_REMOTE_DESKTOP_URL: http://remote-desktop:3000/desktop/
     expose:
       - "8090"

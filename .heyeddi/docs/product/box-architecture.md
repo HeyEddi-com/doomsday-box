@@ -25,7 +25,7 @@ Offline-first personal cloud, inline network protection / ad-tarpit, local AI �
 | Host bootstrap (`box/host/`) | **Shipped** — Debian scripts, mDNS, claim kiosk/label, operator console, compose enable |
 | Compose gateway + API + dashboard | **Shipped** — claim/auth, dual skins, Home / Setup / Login / Settings |
 | Software CI | **Shipped** — dashboard, API, host smoke, compose smoke |
-| Browser remote desktop (KasmVNC webtop) | **Shipped (software)** — Settings toggle, `/desktop/` login redirect, apt cache restore; proven in compose |
+| Browser remote desktop (KasmVNC Debian webtop) | **Shipped (software)** — Settings toggle, `/desktop/` login redirect, Synaptic/GDebi, apt cache restore; proven in compose |
 | Browser VS Code (code-server) | Later optional profile (not Cursor) |
 | `/network`, `/apps`, `/ai`, `/founders` | Not started |
 | Boot-on-power compose | **Next** — systemd so hub starts with no manual `compose up` |
@@ -48,21 +48,29 @@ Host stays minimal: kernel, Docker Engine, nftables, Wi‑Fi/AP helpers, sysctl.
 
 ## Updates (locked)
 
+**Canonical detail:** [`update-strategy.md`](update-strategy.md) (2026-08-13).
+
 | Layer | What updates | How | Cadence |
 |-------|--------------|-----|---------|
-| **Compose apps** (primary) | Our service images + pinned upstream tags | Dashboard / compose pull; digests preferred | Frequent; auto-update **within** a tested channel |
+| **Compose apps** (primary) | Digest-pinned stack from bake / channel manifest | Settings → Updates: **check + one-click apply** | We promote into `stable`; box never silent-applies |
 | **HeyEddi API + dashboard** | Our images | Same as apps | With app channel |
-| **Debian host packages** | security + stable point releases | `unattended-upgrades` (or equivalent) **within the same major** | Auto OK for security; reboot policy explicit |
-| **Debian major (LTS → LTS)** | e.g. 12 → 13 | **Manual / gated** major we test on our images + VM + hardware | Never silent; staged channel first |
+| **Debian host packages** | security (+ point) **within same major** | `unattended-upgrades` | Auto security OK; reboot prompted when needed |
+| **Debian major (LTS → LTS)** | e.g. 12 → 13 | New golden + full retest | Never unattended |
+
+### Bake vs pull (locked)
+
+- **USB / first boot:** baked images only — hub works **offline**.  
+- **Optional pull:** operator may later apply a HeyEddi **release manifest** (channel digests). Never default to upstream `latest`.  
+- **USB size:** ≥ **32 GiB** (64 GiB comfortable); webtop dominates.
 
 ### Our images (locked)
 
 We **maintain and publish** Doomsday Box images (registry we control), not “always `latest` from random upstreams” on customer boxes.
 
-1. Build/test on CI against **Debian bookworm**-shaped hosts (VM first).  
-2. Tag channels e.g. `stable` / `beta` (names TBD).  
-3. Auto-update customers only to images we have promoted into their channel.  
-4. Before a **Debian major** bump: rebuild host golden image + all our images, run regression (apps, nftables profiles, Ollama footprint), then open a new channel / upgrade path.
+1. Build/test on CI against **Debian bookworm**-shaped hosts (QEMU golden first, then hardware).  
+2. Channels: `stable` (ship), later `beta`.  
+3. Promote digests into the channel on our side; appliance applies only after operator confirm.  
+4. Before a **Debian major** bump: rebuild host golden + all our images, run regression, then open upgrade path.
 
 Upstream app images (Nextcloud, Kasm-class, Ollama, etc.) may be used as bases, but **what the box pulls** is our tagged/digest-pinned release.
 

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Launch Synaptic with the webtop display (passwordless sudo in this image).
+# Single-user desktop: if a previous Synaptic is stuck, clear it so the
+# launcher always opens a usable window ("Another synaptic is running").
+set -euo pipefail
+
+clear_stale_synaptic() {
+  # Only act when synaptic is already running (normal reopen path).
+  if ! pgrep -x synaptic >/dev/null 2>&1; then
+    return 0
+  fi
+  # Give a healthy instance a moment to raise itself; if it stays up alone,
+  # replace it — webtop is single-user and stuck apt UI is common after a crash.
+  sleep 0.4
+  if pgrep -x synaptic >/dev/null 2>&1; then
+    pkill -x synaptic 2>/dev/null || true
+    # Parent sudo from doombox-synaptic may linger briefly.
+    pkill -f '[s]udo .*synaptic' 2>/dev/null || true
+    sleep 0.5
+  fi
+}
+
+clear_stale_synaptic
+
+if [[ "${EUID}" -eq 0 ]]; then
+  exec synaptic "$@"
+fi
+exec sudo --preserve-env=DISPLAY,XAUTHORITY,WAYLAND_DISPLAY,XDG_RUNTIME_DIR,DBUS_SESSION_BUS_ADDRESS \
+  synaptic "$@"

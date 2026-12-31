@@ -1,6 +1,6 @@
 # Product backlog
 
-**Last updated:** 2026-08-13
+**Last updated:** 2026-08-14
 
 Prioritized by user value. PM owns order: engineering estimates inform but do not override user pain.
 
@@ -9,9 +9,12 @@ Prioritized by user value. PM owns order: engineering estimates inform but do no
 | Priority | Feature / route | User story (summary) | Status | Notes |
 |----------|-----------------|--------------------|--------|-------|
 | P0 | Stage-1 hub shell | Claim, login, dual-skin Home/Settings | **done** | Host bootstrap + Compose API/dashboard + CI |
-| P0 | Browser remote desktop | Authenticated webtop; Cursor on desktop; no SSH | **done (software)** | Settings toggle, `/desktop/` login gate, apt cache restore. Proven in compose. |
+| P0 | Browser remote desktop | Authenticated Debian webtop; Cursor; Synaptic/GDebi; no SSH | **done (software)** | Settings toggle, `/desktop/` login gate, apt cache restore. Proven in compose. |
 | P0 | Boot-on-power compose | Hub + API + gateway start with no SSH / no manual `compose up` | **done (software)** | `doombox-compose.service` via `enable-compose-stack.sh` / `install-compose-boot.sh` |
-| P0 | Appliance USB / golden image | Flash stick → write disk → plug in → hub is up; fresh claim PIN per clone | **active** | Scripts in `GOLDEN.md`; hardware flash proof still pending |
+| P0 | Appliance USB / golden image | Flash stick → write disk → plug in → hub is up; fresh claim PIN per clone | **active** | QEMU install-flow + pre-pulled images; then USB (≥32G). Updates: `update-strategy.md` |
+| P1 | Restart remote desktop | Settings button to recreate webtop when stuck; poll until Ready | **done (software)** | `POST /api/apps/remote-desktop/restart`; not a full box reboot |
+| P1 | Settings → Power (box reboot) | Reboot whole appliance from hub; poll until hub is up again | **done (software)** | Flag + `doombox-reboot.path`; docker nsenter fallback |
+| P1 | Settings → Updates | Check/apply HeyEddi release manifest (digest pins); keep bake as rollback | planned | No silent compose applies; see `update-strategy.md` |
 | P0 | First-boot generalize | New `machine-id`, SSH keys, claim PIN on every clone | **done (software)** | `doombox-first-boot.service` + `doombox-prepare-golden` |
 | P1 | `/apps` shell | Enable/disable Compose app profiles + resource limits | planned | Remote desktop already has a Settings toggle |
 | P2 | Browser VS Code (code-server) | Optional light tab IDE | later | Not Cursor |
@@ -87,6 +90,13 @@ Parallel: Phase 0 market intent on heyeddi.com (Stripe / email).
 - **Do not** commit multi-GB `.img` files to git. Bake artifacts stay off-repo (`GOLDEN.md`).
 - Separate **amd64** (N150) and **arm64** images — same scripts, different blobs.
 - Debian netinst + manual bootstrap remains the **dev** path, not the clone path.
+
+## Decisions locked (2026-08-13) — update strategy
+
+- **USB / first boot:** baked digests only (offline). Optional “pull channel” is Settings later, not factory default.
+- **Compose apps:** notify + **one-click apply** from HeyEddi release manifest; no silent overnight pulls.
+- **Host OS:** auto security within Debian major; major LTS→LTS only via new golden.
+- **USB size:** ≥ 32 GiB comfortable (lab used ~6.8 GiB; 16 GiB may work with sparse/compressed flash). Full policy: `update-strategy.md`.
 
 ## Explicitly deferred
 

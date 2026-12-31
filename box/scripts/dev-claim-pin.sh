@@ -12,16 +12,21 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   exit 1
 fi
 
-# shellcheck disable=SC1090
-set -a
-# STORAGE_ROOT only
-STORAGE_ROOT="$(grep -E '^STORAGE_ROOT=' "${ENV_FILE}" | head -1 | cut -d= -f2-)"
-set +a
+# Prefer env override; else box/.env.
+if [[ -z "${STORAGE_ROOT:-}" ]]; then
+  STORAGE_ROOT="$(grep -E '^STORAGE_ROOT=' "${ENV_FILE}" | head -1 | cut -d= -f2- || true)"
+fi
 STORAGE_ROOT="${STORAGE_ROOT:-/mnt/storage}"
 PIN_FILE="${STORAGE_ROOT}/compose/SETUP_PIN.txt"
 
-echo "=== DoomBox claim PIN (dev) ==="
+if [[ -z "${GATEWAY_HTTP_PORT:-}" ]]; then
+  GATEWAY_HTTP_PORT="$(grep -E '^GATEWAY_HTTP_PORT=' "${ENV_FILE}" | head -1 | cut -d= -f2- || true)"
+fi
+GATEWAY_HTTP_PORT="${GATEWAY_HTTP_PORT:-8080}"
+
+echo "=== DoomBox claim PIN (host Compose / dev) ==="
 echo "storage: ${STORAGE_ROOT}/compose"
+echo "Note: this is NOT the QEMU golden lab. For the lab use: make golden-vm-pin"
 echo
 
 print_pin_via_docker() {
@@ -52,5 +57,5 @@ else
 fi
 
 echo
-echo "UI: http://127.0.0.1:8080/setup"
+echo "UI: http://127.0.0.1:${GATEWAY_HTTP_PORT}/setup"
 echo "Reset:  ${ROOT}/scripts/dev-reset-claim.sh"

@@ -1,0 +1,7 @@
+[Unit]
+Description=DoomBox host reboot (hub Settings → Power)
+Documentation=file:///opt/doombox/host/GOLDEN.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/doombox-handle-reboot-request

@@ -28,6 +28,7 @@
 | [oss-release-promise.md](oss-release-promise.md) | Early access → public OSS |
 | [friend-seed-status.md](friend-seed-status.md) | Seed deal checklist |
 | [box-architecture.md](box-architecture.md) | On-device architecture + delivery status |
+| [update-strategy.md](update-strategy.md) | Bake pins, release manifest, Debian LTS host policy |
 | [post-campaign-ops.md](post-campaign-ops.md) | Fulfillment / retail outline |
 | [intake-handoffs.md](intake-handoffs.md) | Skill-chain checklist |
 | [review-plan-2026-07-23.md](review-plan-2026-07-23.md) | PM review |

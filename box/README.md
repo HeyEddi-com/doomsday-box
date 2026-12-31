@@ -22,7 +22,7 @@ cp .env.example .env
 mkdir -p /tmp/doombox-storage/compose
 chmod -R a+rwx /tmp/doombox-storage   # api container user needs write access
 STORAGE_ROOT=/tmp/doombox-storage docker compose -f compose/docker-compose.yml --env-file .env up -d --build
-# open http://127.0.0.1:8080/
+# open http://127.0.0.1:${GATEWAY_HTTP_PORT}/  (box/.env; this workstation: 8089)
 ```
 
 ## Software tests (CI / local)

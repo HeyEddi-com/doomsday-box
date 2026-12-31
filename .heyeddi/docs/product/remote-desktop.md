@@ -1,11 +1,11 @@
 # Remote desktop (browser workspace)
 
-**Last updated:** 2026-08-13  
+**Last updated:** 2026-08-16  
 **Status:** software shipped (compose + Settings). USB golden image is the next appliance track (`GOLDEN.md`).
 
 ## What this is
 
-An authenticated **full Linux desktop in the browser** (`linuxserver/webtop` ubuntu-xfce, KasmVNC). Use it to install and run **Cursor** on the box. This is not code-server and not a Cursor VS Code extension.
+An authenticated **full Linux desktop in the browser** (`heyeddi/doombox-webtop`, Debian XFCE on linuxserver webtop / KasmVNC). **Cursor**, **VS Code**, and **Slack** (amd64) are preinstalled in the webtop image. The panel shows **HeyEddi**; the Unix login stays **`abc`** (linuxserver webtop requirement). This is not code-server and not a Cursor VS Code extension.
 
 Default: **off**. Gateway path: `/desktop/`.
 
@@ -24,12 +24,16 @@ Anyone on the LAN who is **not** signed into the hub cannot open the desktop. (L
 
 ## Enable from the UI
 
-1. Sign in to `http://box.local/` (or `:8080` in compose dev).
+1. Sign in to `http://box.local/` (or `http://127.0.0.1:${GATEWAY_HTTP_PORT}` in compose dev; this workstation: `:8089`).
 2. **Settings → Remote desktop** → flip **Enable remote desktop**.
 3. Wait until status shows **Ready** (first pull can take several minutes).
 4. Click **Open remote desktop** (opens `/desktop/` in a **new tab**).
 
+If the desktop is stuck or acting oddly: **Restart desktop** (same Settings panel). Status shows **Restarting…**, then **Desktop is up again** when Ready. Open desktop tabs disconnect until then.
+
 Home also shows **Open remote desktop** when the box is claimed (active once Ready).
+
+**Box reboot:** Settings → Power → **Reboot box**. Hub goes dark; the Settings tab polls `/api/health` and shows **Box is up again** when the appliance returns. Host path: API writes `/var/lib/doombox/power/reboot-requested`; `doombox-reboot.path` runs `systemctl reboot` (install via `doombox-install-compose-boot`).
 
 ## Console fallback
 
@@ -38,27 +42,32 @@ sudo doombox-enable-remote-desktop
 sudo doombox-disable-remote-desktop
 ```
 
-## Install VS Code or Cursor
+## Install software
 
-Ubuntu Software / PackageKit **will fail** here (`GDBus` / `_apt` cannot read `~/Downloads`). Use the terminal:
+This desktop is **Debian**. Ubuntu Software / PackageKit are hidden — they fail in the container.
 
-```bash
-# after downloading the .deb into ~/Downloads
-~/bin/install-linux-editor.sh ~/Downloads/code_*.deb
-# or
-~/bin/install-linux-editor.sh ~/Downloads/cursor*.deb
-```
+| Want | Do this |
+|------|---------|
+| Cursor / VS Code / Slack | Applications menu (baked into `heyeddi/doombox-webtop`) |
+| Packages from Debian (git, codecs, …) | Applications → **Package Manager** (Synaptic), or the desktop icon |
+| Extra downloaded `.deb` | Save in `~/Downloads` and **double-click**, or Applications → **Install downloaded package** |
+| Volume / sound | Top-panel speaker icon, or desktop **Volume Control** (`pavucontrol`) |
+| Terminal reinstall helper | `~/bin/install-linux-editor.sh ~/Downloads/cursor*.deb` |
+
+If **Package Manager** won’t reopen after a crash: open it again (the launcher clears a stuck Synaptic), or from Terminal run `doombox-synaptic`.
 
 Manual equivalent:
 
 ```bash
-cp ~/Downloads/code_*.deb /tmp/
-chmod a+r /tmp/code_*.deb
 sudo apt-get update
-sudo apt-get install -y /tmp/code_*.deb
+sudo apt-get install -y ~/Downloads/code_*.deb
 ```
 
-Ignore PackageKit “Permission denied” and “unsandboxed as root” notices.
+**Everyday apps baked into the image:** Cursor, VS Code, Slack (amd64 only — no official arm64 `.deb`), Volume Control + panel speaker, Engrampa (archives), Ristretto (images), Zathura (PDF), screenshots, clipboard history, calculator, htop, mpv. The XFCE wallpaper is the HeyEddi hub canvas (moss + appliance line-art). LibreOffice is **not** included (too heavy for N150); install via Package Manager if needed. Rebuild the webtop image (`compose build remote-desktop` / golden `--pull-remote-desktop`) to refresh vendor app versions. Skip with build-arg `INSTALL_PREBUILT_APPS=0`.
+
+**Selkies sidebar:** the browser chrome **Install apps** section is disabled (`SELKIES_UI_SIDEBAR_SHOW_APPS=false|locked`). It does not work well here — use **Package Manager** / `.deb` install instead.
+
+**Apt / bubblewrap note:** the container mounts a `bwrap` shim so GTK image loaders work. `bubblewrap` is **apt-held** so Package Manager upgrades don’t fight that mount.
 
 **Apt restore (N150-friendly):** syncs on **desktop start**, immediately after each `apt install`, **once per day** (sleeping 24h — ~0 CPU), and when the **desktop stops** (Disable / compose stop). Closing a browser tab is not a stop.
 
@@ -72,6 +81,12 @@ After a desktop **container recreate**, init reinstalls those extra packages (Cu
 Does **not** snapshot pip/npm global tools or Flatpaks — apt/debs only for this MVP.
 
 Keep projects in `~/workspace` (persists on the box). Desktop also has `INSTALL-EDITORS.txt` after a container restart.
+
+## Image
+
+Compose builds `heyeddi/doombox-webtop:local` from `lscr.io/linuxserver/webtop:debian-xfce` plus Synaptic, GDebi, and a lean usability pack (`box/images/remote-desktop/Dockerfile`). Golden bake uses `--pull-remote-desktop` to **build** that image (do not `compose pull` the `:local` tag).
+
+If a workstation `.env` still sets `REMOTE_DESKTOP_IMAGE` to `ubuntu-xfce`, remove it so the Debian image is used.
 
 ## Resources
 

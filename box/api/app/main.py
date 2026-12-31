@@ -27,11 +27,21 @@ CLAIM_FILE = DATA / "setup-claim.json"
 PIN_PLAINTEXT_FILE = DATA / "SETUP_PIN.txt"  # host/console/kiosk only — never over LAN API
 SESSIONS_FILE = DATA / "sessions.json"
 APPS_FILE = DATA / "apps.json"
+POWER_FILE = DATA / "power.json"
 HOST_STATE_DIR = Path(os.environ.get("DOOMBOX_HOST_STATE", "/var/lib/doombox"))
 REMOTE_ADMIN_MARKER = HOST_STATE_DIR / "remote-admin-enabled"
+# Hub writes here; host path unit (doombox-reboot.path) reboots the appliance.
+REBOOT_FLAG = HOST_STATE_DIR / "power" / "reboot-requested"
 SESSION_COOKIE = "doombox_session"
 SESSION_DAYS = 14
 BOX_ROOT = Path(os.environ.get("DOOMBOX_BOX_ROOT", "/box"))
+# Host path for `docker compose` via docker.sock (daemon resolves binds on the host).
+# Inside the API container BOX_ROOT is /box; the engine needs /opt/doombox (or workstation abs path).
+HOST_BOX_ROOT = Path(
+    os.environ.get("DOOMBOX_HOST_BOX_ROOT")
+    or os.environ.get("DOOMBOX_COMPOSE_PROJECT_DIR")
+    or "/opt/doombox"
+)
 DOCKER_CONTROL = os.environ.get("DOOMBOX_DOCKER_CONTROL", "0").strip() in {
     "1",
     "true",
@@ -134,6 +144,12 @@ class RemoteDesktopStatus(BaseModel):
 
 class RemoteDesktopPayload(BaseModel):
     enabled: bool
+
+
+class PowerStatus(BaseModel):
+    reboot_pending: bool
+    reboot_supported: bool
+    message: str
 
 
 def _arch() -> str:
@@ -370,13 +386,15 @@ def _remote_desktop_running() -> bool:
     timeouts do not always cover getaddrinfo).
     """
     try:
-        result = subprocess.run(
-            _compose_cmd("ps", "--status", "running", "-q", "remote-desktop"),
-            check=False,
-            capture_output=True,
-            text=True,
+        result = _compose_run(
+            "ps",
+            "--status",
+            "running",
+            "-q",
+            "remote-desktop",
             timeout=5,
         )
+        assert result is not None
         if (result.stdout or "").strip():
             return True
         if result.returncode == 0:
@@ -394,9 +412,19 @@ def _remote_desktop_running() -> bool:
         return False
 
 
+def _compose_project_dir() -> Path:
+    """Directory the Docker daemon should use for compose bind-mount resolution."""
+    if (HOST_BOX_ROOT / "compose" / "docker-compose.yml").is_file():
+        return HOST_BOX_ROOT
+    return BOX_ROOT
+
+
 def _compose_cmd(*extra: str) -> list[str]:
-    compose_file = BOX_ROOT / "compose" / "docker-compose.yml"
-    env_file = BOX_ROOT / ".env"
+    # Prefer host paths (/opt/doombox) so bind mounts resolve on the daemon.
+    # API also mounts that tree at /opt/doombox (see compose). Avoid /box/... sources.
+    project_dir = _compose_project_dir()
+    compose_file = project_dir / "compose" / "docker-compose.yml"
+    env_file = project_dir / ".env"
     standalone = shutil.which("docker-compose")
     if standalone:
         cmd = [
@@ -422,19 +450,44 @@ def _compose_cmd(*extra: str) -> list[str]:
     return cmd
 
 
+def _compose_run(
+    *extra: str,
+    timeout: float | None = None,
+    capture: bool = True,
+    background: bool = False,
+) -> subprocess.CompletedProcess[str] | None:
+    cmd = _compose_cmd(*extra)
+    cwd = str(_compose_project_dir())
+    if background:
+        try:
+            subprocess.Popen(
+                cmd,
+                cwd=cwd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError:
+            raise
+        return None
+    return subprocess.run(
+        cmd,
+        cwd=cwd,
+        check=False,
+        capture_output=capture,
+        text=True,
+        timeout=timeout,
+    )
+
+
 def _sync_remote_desktop_cache() -> None:
     """Flush apt software cache before stopping the desktop."""
     try:
-        subprocess.run(
-            _compose_cmd(
-                "exec",
-                "-T",
-                "remote-desktop",
-                "/usr/local/bin/doombox-sync-apt-cache",
-            ),
-            check=False,
-            capture_output=True,
-            text=True,
+        _compose_run(
+            "exec",
+            "-T",
+            "remote-desktop",
+            "/usr/local/bin/doombox-sync-apt-cache",
             timeout=180,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -460,12 +513,7 @@ def _apply_remote_desktop(enabled: bool) -> str:
         (STORAGE / "remote-desktop").mkdir(parents=True, exist_ok=True)
         (STORAGE / "workspace").mkdir(parents=True, exist_ok=True)
         try:
-            subprocess.Popen(
-                _compose_cmd("up", "-d", "remote-desktop"),
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
+            _compose_run("up", "-d", "remote-desktop", background=True)
         except OSError as exc:
             raise HTTPException(
                 status_code=503,
@@ -479,12 +527,7 @@ def _apply_remote_desktop(enabled: bool) -> str:
     # Stop in the background (same as enable) so Settings never hits a gateway 504.
     # Apt-cache sync stays on the host disable script; API path prioritizes a fast reply.
     try:
-        subprocess.Popen(
-            _compose_cmd("stop", "remote-desktop"),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+        _compose_run("stop", "remote-desktop", background=True)
     except OSError as exc:
         raise HTTPException(
             status_code=503,
@@ -493,6 +536,171 @@ def _apply_remote_desktop(enabled: bool) -> str:
 
     return "Remote desktop stop requested. Status updates when the container exits."
 
+
+def _restart_remote_desktop() -> str:
+    """Restart the webtop container when docker control is enabled."""
+    if not DOCKER_CONTROL:
+        return (
+            "Desired state is on, but this API cannot restart Docker. "
+            "On the box: sudo doombox-enable-remote-desktop "
+            "(or docker compose --profile remote-desktop restart remote-desktop)."
+        )
+    (STORAGE / "remote-desktop").mkdir(parents=True, exist_ok=True)
+    (STORAGE / "workspace").mkdir(parents=True, exist_ok=True)
+    try:
+        # force-recreate recovers stuck XFCE/Selkies better than a soft restart.
+        _compose_run(
+            "up",
+            "-d",
+            "--force-recreate",
+            "remote-desktop",
+            background=True,
+        )
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Docker control failed: {exc}",
+        ) from exc
+    return (
+        "Remote desktop restarting. Status returns to Ready when /desktop/ is up again."
+    )
+
+
+def _load_power() -> dict[str, Any]:
+    if not POWER_FILE.is_file():
+        return {}
+    try:
+        data = json.loads(POWER_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_power(data: dict[str, Any]) -> None:
+    DATA.mkdir(parents=True, exist_ok=True)
+    POWER_FILE.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    try:
+        POWER_FILE.chmod(0o600)
+    except OSError:
+        pass
+
+
+def _reboot_flag_present() -> bool:
+    try:
+        return REBOOT_FLAG.is_file()
+    except OSError:
+        return False
+
+
+def _write_reboot_flag(requested_at: str) -> bool:
+    """Ask the host path unit to reboot. Returns True if the flag was written."""
+    try:
+        REBOOT_FLAG.parent.mkdir(parents=True, exist_ok=True)
+        REBOOT_FLAG.write_text(requested_at + "\n", encoding="utf-8")
+        return True
+    except OSError:
+        return False
+
+
+def _schedule_docker_host_reboot() -> bool:
+    """Fallback when the systemd path unit is missing: reboot PID 1 via docker."""
+    if not DOCKER_CONTROL:
+        return False
+    docker = shutil.which("docker") or "/usr/local/bin/docker"
+    # Delay inside the host namespace so the API can return HTTP 200 first.
+    try:
+        subprocess.Popen(
+            [
+                docker,
+                "run",
+                "--rm",
+                "--privileged",
+                "--pid=host",
+                "alpine:3.20",
+                "nsenter",
+                "-t",
+                "1",
+                "-m",
+                "-u",
+                "-i",
+                "-n",
+                "sh",
+                "-c",
+                "sleep 3; reboot",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return True
+    except OSError:
+        return False
+
+
+def _request_box_reboot() -> PowerStatus:
+    now = datetime.now(timezone.utc).isoformat()
+    power = _load_power()
+    power["reboot_requested_at"] = now
+    _save_power(power)
+
+    flagged = _write_reboot_flag(now)
+    docker_fallback = False
+    if not flagged:
+        docker_fallback = _schedule_docker_host_reboot()
+
+    if flagged or docker_fallback:
+        return PowerStatus(
+            reboot_pending=True,
+            reboot_supported=True,
+            message=(
+                "Box is rebooting. This page will reconnect when the hub is up again."
+            ),
+        )
+    return PowerStatus(
+        reboot_pending=False,
+        reboot_supported=False,
+        message=(
+            "Could not request a host reboot from this API. "
+            "On the box console: sudo systemctl reboot "
+            "(or re-run doombox-install-compose-boot to enable the reboot watcher)."
+        ),
+    )
+
+
+def _power_status_payload() -> PowerStatus:
+    power = _load_power()
+    flag = _reboot_flag_present()
+    requested_raw = power.get("reboot_requested_at")
+    pending = flag
+    supported = True
+
+    if requested_raw and not flag:
+        try:
+            requested = datetime.fromisoformat(str(requested_raw))
+            if requested.tzinfo is None:
+                requested = requested.replace(tzinfo=timezone.utc)
+            age = (datetime.now(timezone.utc) - requested).total_seconds()
+            if age < 180:
+                pending = True
+            else:
+                power.pop("reboot_requested_at", None)
+                _save_power(power)
+        except (TypeError, ValueError):
+            power.pop("reboot_requested_at", None)
+            _save_power(power)
+
+    if pending:
+        message = (
+            "Box reboot in progress. Wait for this page to reconnect when the hub is up."
+        )
+    else:
+        message = "Box is up. Use Reboot box if the appliance needs a full restart."
+
+    return PowerStatus(
+        reboot_pending=pending,
+        reboot_supported=supported,
+        message=message,
+    )
 
 @app.on_event("startup")
 def on_startup() -> None:
@@ -655,13 +863,52 @@ def auth_session(request: Request) -> Response:
     return Response(status_code=200)
 
 
+@app.get("/api/power", response_model=PowerStatus)
+def power_status(request: Request) -> PowerStatus:
+    """Power / reboot status for Settings → Power."""
+    _require_auth(request)
+    return _power_status_payload()
+
+
+@app.post("/api/power/reboot", response_model=PowerStatus)
+def power_reboot(request: Request) -> PowerStatus:
+    """Reboot the appliance host (signed-in owner only)."""
+    _require_auth(request)
+    result = _request_box_reboot()
+    if not result.reboot_supported and not result.reboot_pending:
+        raise HTTPException(status_code=503, detail=result.message)
+    return result
+
+
 @app.get("/api/apps/remote-desktop", response_model=RemoteDesktopStatus)
 def remote_desktop_status(request: Request) -> RemoteDesktopStatus:
     _require_auth(request)
     apps = _load_apps()
     desired = bool(apps.get("remote_desktop"))
     running = _remote_desktop_running()
-    if desired and running:
+    restart_at = apps.get("remote_desktop_restart_requested_at")
+    restarting = False
+    if desired and restart_at:
+        try:
+            requested = datetime.fromisoformat(str(restart_at))
+            if requested.tzinfo is None:
+                requested = requested.replace(tzinfo=timezone.utc)
+            age = (datetime.now(timezone.utc) - requested).total_seconds()
+            # Clear sticky restart flag once healthy again (or after timeout).
+            if running and age >= 5:
+                apps.pop("remote_desktop_restart_requested_at", None)
+                _save_apps(apps)
+            elif age < 300:
+                restarting = not running or age < 5
+        except (TypeError, ValueError):
+            apps.pop("remote_desktop_restart_requested_at", None)
+            _save_apps(apps)
+
+    if restarting:
+        message = (
+            "Remote desktop is restarting. Status returns to Ready when it is up again."
+        )
+    elif desired and running:
         message = "Desktop is up. Open /desktop/ in this browser (same sign-in)."
     elif desired and not running:
         message = (
@@ -674,7 +921,7 @@ def remote_desktop_status(request: Request) -> RemoteDesktopStatus:
         message = "Remote desktop is off (safe default)."
     return RemoteDesktopStatus(
         desired=desired,
-        running=running,
+        running=running and not restarting,
         docker_control=DOCKER_CONTROL,
         message=message,
     )
@@ -690,12 +937,36 @@ def remote_desktop_set(
     apps = _load_apps()
     apps["remote_desktop"] = bool(payload.enabled)
     apps["remote_desktop_updated_at"] = datetime.now(timezone.utc).isoformat()
+    if not payload.enabled:
+        apps.pop("remote_desktop_restart_requested_at", None)
     _save_apps(apps)
     message = _apply_remote_desktop(bool(payload.enabled))
     running = _remote_desktop_running()
     return RemoteDesktopStatus(
         desired=bool(payload.enabled),
         running=running,
+        docker_control=DOCKER_CONTROL,
+        message=message,
+    )
+
+
+@app.post("/api/apps/remote-desktop/restart", response_model=RemoteDesktopStatus)
+def remote_desktop_restart(request: Request) -> RemoteDesktopStatus:
+    """Restart the browser desktop when it is enabled (stuck XFCE / Selkies)."""
+    _require_auth(request)
+    apps = _load_apps()
+    if not bool(apps.get("remote_desktop")):
+        raise HTTPException(
+            status_code=400,
+            detail="Enable remote desktop before restarting it.",
+        )
+    apps["remote_desktop_restart_requested_at"] = datetime.now(timezone.utc).isoformat()
+    apps["remote_desktop_updated_at"] = apps["remote_desktop_restart_requested_at"]
+    _save_apps(apps)
+    message = _restart_remote_desktop()
+    return RemoteDesktopStatus(
+        desired=True,
+        running=_remote_desktop_running(),
         docker_control=DOCKER_CONTROL,
         message=message,
     )

@@ -146,7 +146,8 @@ cd box
 cp -n .env.example .env   # set STORAGE_ROOT if needed
 docker compose -f compose/docker-compose.yml --env-file .env up -d
 ./scripts/dev-claim-pin.sh          # prints working PIN
-# open http://127.0.0.1:8080/setup — enter PIN + a password ≥8 chars
+# open http://127.0.0.1:${GATEWAY_HTTP_PORT}/setup — enter PIN + a password ≥8 chars
+# (workstation box/.env is 8089 when :8080 is taken)
 ./scripts/dev-reset-claim.sh        # wipe + mint a fresh PIN for another try
 ```
 

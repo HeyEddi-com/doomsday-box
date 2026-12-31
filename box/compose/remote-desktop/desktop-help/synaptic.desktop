@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Package Manager
+Comment=Install and remove software from Debian packages
+Exec=/usr/local/bin/doombox-synaptic
+Icon=synaptic
+Terminal=false
+Categories=PackageManager;GTK;System;Settings;
+Keywords=apt;install;software;synaptic;debian;
+StartupNotify=true
+TryExec=/usr/local/bin/doombox-synaptic

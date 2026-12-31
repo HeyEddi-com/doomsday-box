@@ -22,7 +22,7 @@ Usage: sudo ./scripts/enable-compose-stack.sh [--pull-remote-desktop]
   Builds/starts the core stack, points host nginx at the gateway, and enables
   doombox-compose.service so the hub comes up on power without SSH.
 
-  --pull-remote-desktop  Also pull webtop images (desktop still off until Settings)
+  --pull-remote-desktop  Also build Debian webtop + package manager (desktop still off until Settings)
 EOF
       exit 0
       ;;
