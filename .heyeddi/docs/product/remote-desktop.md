@@ -16,7 +16,7 @@ Default: **off**. Gateway path: `/desktop/`.
 | Layer | Behavior |
 |-------|----------|
 | Gateway | `auth_request` checks dashboard session before proxying `/desktop/` |
-| No cookie / signed out | **302** to `/login?next=/desktop/` — after sign-in, desktop opens |
+| No cookie / signed out | **302** to `/login?next=/desktop/` - after sign-in, desktop opens |
 | Host ports | Desktop is **not** published on the host; only via gateway |
 | Toggle API | `POST /api/apps/remote-desktop` requires signed-in admin |
 
@@ -44,7 +44,7 @@ sudo doombox-disable-remote-desktop
 
 ## Install software
 
-This desktop is **Debian**. Ubuntu Software / PackageKit are hidden — they fail in the container.
+This desktop is **Debian**. Ubuntu Software / PackageKit are hidden - they fail in the container.
 
 | Want | Do this |
 |------|---------|
@@ -63,13 +63,13 @@ sudo apt-get update
 sudo apt-get install -y ~/Downloads/code_*.deb
 ```
 
-**Everyday apps baked into the image:** Cursor, VS Code, Slack (amd64 only — no official arm64 `.deb`), Volume Control + panel speaker, Engrampa (archives), Ristretto (images), Zathura (PDF), screenshots, clipboard history, calculator, htop, mpv. The XFCE wallpaper is the HeyEddi hub canvas (moss + appliance line-art). LibreOffice is **not** included (too heavy for N150); install via Package Manager if needed. Rebuild the webtop image (`compose build remote-desktop` / golden `--pull-remote-desktop`) to refresh vendor app versions. Skip with build-arg `INSTALL_PREBUILT_APPS=0`.
+**Everyday apps baked into the image:** Cursor, VS Code, Slack (amd64 only - no official arm64 `.deb`), Volume Control + panel speaker, Engrampa (archives), Ristretto (images), Zathura (PDF), screenshots, clipboard history, calculator, htop, mpv. The XFCE wallpaper is the HeyEddi hub canvas (moss + appliance line-art). LibreOffice is **not** included (too heavy for N150); install via Package Manager if needed. Rebuild the webtop image (`compose build remote-desktop` / golden `--pull-remote-desktop`) to refresh vendor app versions. Skip with build-arg `INSTALL_PREBUILT_APPS=0`.
 
-**Selkies sidebar:** the browser chrome **Install apps** section is disabled (`SELKIES_UI_SIDEBAR_SHOW_APPS=false|locked`). It does not work well here — use **Package Manager** / `.deb` install instead.
+**Selkies sidebar:** the browser chrome **Install apps** section is disabled (`SELKIES_UI_SIDEBAR_SHOW_APPS=false|locked`). It does not work well here - use **Package Manager** / `.deb` install instead.
 
 **Apt / bubblewrap note:** the container mounts a `bwrap` shim so GTK image loaders work. `bubblewrap` is **apt-held** so Package Manager upgrades don’t fight that mount.
 
-**Apt restore (N150-friendly):** syncs on **desktop start**, immediately after each `apt install`, **once per day** (sleeping 24h — ~0 CPU), and when the **desktop stops** (Disable / compose stop). Closing a browser tab is not a stop.
+**Apt restore (N150-friendly):** syncs on **desktop start**, immediately after each `apt install`, **once per day** (sleeping 24h - ~0 CPU), and when the **desktop stops** (Disable / compose stop). Closing a browser tab is not a stop.
 
 | Path | What |
 |------|------|
@@ -78,7 +78,7 @@ sudo apt-get install -y ~/Downloads/code_*.deb
 
 After a desktop **container recreate**, init reinstalls those extra packages (Cursor, VS Code, anything else you `apt install`’d). Projects stay in `~/workspace`; settings stay in home (`~/.config`).
 
-Does **not** snapshot pip/npm global tools or Flatpaks — apt/debs only for this MVP.
+Does **not** snapshot pip/npm global tools or Flatpaks - apt/debs only for this MVP.
 
 Keep projects in `~/workspace` (persists on the box). Desktop also has `INSTALL-EDITORS.txt` after a container restart.
 

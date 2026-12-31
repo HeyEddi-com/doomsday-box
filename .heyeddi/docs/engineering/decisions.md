@@ -8,9 +8,9 @@ Engineering ADRs: separate from the **Design Decision log** in `.heyeddi/design.
 
 **Context:** Stage-1 stack needs regression tests for claim security, host bootstrap, and compose integration without requiring N100 hardware on every PR.
 
-**Decision:** Four CI jobs — dashboard (typecheck/build/vitest), API (pytest with isolated temp storage), host container smoke (existing Debian Docker harness), compose smoke (gateway + claim ceremony). Hardware-only checks (mDNS resolve, SSH policy on systemd) stay in `smoke-check.sh` full mode.
+**Decision:** Four CI jobs - dashboard (typecheck/build/vitest), API (pytest with isolated temp storage), host container smoke (existing Debian Docker harness), compose smoke (gateway + claim ceremony). Hardware-only checks (mDNS resolve, SSH policy on systemd) stay in `smoke-check.sh` full mode.
 
-**Consequences:** Fast PR feedback (~2–5 min). Factory still runs full `smoke-check.sh` on real hardware per `box/host/GOLDEN.md`. Compose smoke reads claim PIN via `docker exec` because API writes `SETUP_PIN.txt` mode 600.
+**Consequences:** Fast PR feedback (~2-5 min). Factory still runs full `smoke-check.sh` on real hardware per `box/host/GOLDEN.md`. Compose smoke reads claim PIN via `docker exec` because API writes `SETUP_PIN.txt` mode 600.
 
 ### 2026-08-11: API secret hashing
 
@@ -36,7 +36,7 @@ Engineering ADRs: separate from the **Design Decision log** in `.heyeddi/design.
 
 **Consequences:** Higher RAM/CPU budget for the desktop profile than a browser IDE; document Cursor install on the desktop; keep host itself headless.
 
-### 2026-08-13: USB golden image — no per-box SSH
+### 2026-08-13: USB golden image - no per-box SSH
 
 **Context:** Founder will clone many N150s and must not power each one to bootstrap or `compose up`.
 
@@ -44,7 +44,7 @@ Engineering ADRs: separate from the **Design Decision log** in `.heyeddi/design.
 
 **Consequences:** Image is multi-GB (webtop). amd64 and arm64 are separate. First boot must wipe identity so clones do not share claim PINs.
 
-### 2026-08-13: Update strategy — bake offline, manifest confirm, LTS host
+### 2026-08-13: Update strategy - bake offline, manifest confirm, LTS host
 
 **Context:** Founder wants all tested images on the USB for fast offline bring-up, optional later refresh, pinned versions we tested, and conservative OS updates.
 
@@ -70,7 +70,7 @@ Engineering ADRs: separate from the **Design Decision log** in `.heyeddi/design.
 
 **Context:** Founder wants coding + chat apps ready on first remote-desktop enable (golden offline path), not a manual `.deb` download after claim.
 
-**Decision:** At `heyeddi/doombox-webtop` build time, install official `.deb`s: Cursor (golden channel), VS Code (stable), Slack (amd64 only — no official arm64 `.deb`). Patch Electron `.desktop` Exec lines with `--no-sandbox`. Opt out with `INSTALL_PREBUILT_APPS=0`; optional `SLACK_VERSION` pin. Cont-init `40-electron-flags.sh` re-applies sandbox flags after upgrades.
+**Decision:** At `heyeddi/doombox-webtop` build time, install official `.deb`s: Cursor (golden channel), VS Code (stable), Slack (amd64 only - no official arm64 `.deb`). Patch Electron `.desktop` Exec lines with `--no-sandbox`. Opt out with `INSTALL_PREBUILT_APPS=0`; optional `SLACK_VERSION` pin. Cont-init `40-electron-flags.sh` re-applies sandbox flags after upgrades.
 
 **Consequences:** Larger webtop image (~hundreds of MB); golden bake needs network during the webtop **build**. App versions freeze until the next image rebuild (manifest/update track later).
 

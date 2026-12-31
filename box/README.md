@@ -1,4 +1,4 @@
-# `box/` — on-device Doomsday Box software
+# `box/` - on-device Doomsday Box software
 
 **Status:** stage-1 hub + optional remote desktop; USB golden image next (`host/GOLDEN.md`)  
 **Arches:** amd64 + arm64 from day one  
@@ -48,7 +48,7 @@ cd /path/to/heyeddi-doomsday-box/box/host
 sudo ./scripts/enable-compose-stack.sh
 # http://box.local/  → dashboard + /api
 
-# Browser remote desktop (Cursor host) — optional
+# Browser remote desktop (Cursor host) - optional
 sudo ./scripts/enable-remote-desktop.sh
 # sign in, then http://box.local/desktop/
 ```

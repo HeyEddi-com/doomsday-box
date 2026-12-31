@@ -25,6 +25,6 @@
 
 ## Anti-patterns
 
-- Asserting claim PIN via HTTP — forbidden by design.
-- `allow_origins=["*"]` with `allow_credentials=True` — Starlette crashes.
-- Reading `SETUP_PIN.txt` from host path in compose smoke without exec — permission denied.
+- Asserting claim PIN via HTTP - forbidden by design.
+- `allow_origins=["*"]` with `allow_credentials=True` - Starlette crashes.
+- Reading `SETUP_PIN.txt` from host path in compose smoke without exec - permission denied.

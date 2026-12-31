@@ -13,7 +13,7 @@ Sovereign home hub software: offline-capable personal cloud, network protection,
 
 ## License
 
-GNU GPLv3 — see [`LICENSE`](LICENSE). Public v1.0 aligns with hardware ship; this repo may receive earlier commits.
+GNU GPLv3 - see [`LICENSE`](LICENSE). Public v1.0 aligns with hardware ship; this repo may receive earlier commits.
 
 ## Local setup (dev)
 

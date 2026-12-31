@@ -1,25 +1,25 @@
 # Appliance update strategy
 
 **Last updated:** 2026-08-13  
-**Status:** locked (product) — implementation follows golden USB path  
+**Status:** locked (product) - implementation follows golden USB path  
 **Audience:** factory bake, on-box Updates UI, host OS policy
 
 ## Goals
 
 1. **Flash → power → hub works offline** with a tested, pinned stack (no surprise pulls).
-2. **Operator control** — the box does not silently rewrite the app stack.
-3. **HeyEddi owns the bits customers run** — digests we tested, not floating upstream `latest`.
-4. **Host OS stays boring** — Debian security/point within one major; major jumps are gated goldens.
+2. **Operator control** - the box does not silently rewrite the app stack.
+3. **HeyEddi owns the bits customers run** - digests we tested, not floating upstream `latest`.
+4. **Host OS stays boring** - Debian security/point within one major; major jumps are gated goldens.
 
 ## Locked choices (2026-08-13)
 
 | Decision | Choice |
 |----------|--------|
 | USB / first boot | **Baked images only** (pre-pulled digests in the golden). Hub starts with zero network. |
-| “Use newest from internet” | **Optional later** in Settings → Updates — never the default factory path. |
+| “Use newest from internet” | **Optional later** in Settings → Updates - never the default factory path. |
 | Compose / our apps | **Notify + one-click apply** within the active channel. No silent auto-apply. |
 | Debian packages | **Auto security (+ point)** via `unattended-upgrades` **within the same major** only. |
-| Debian major (e.g. 12 → 13) | **Gated** — new golden + full retest; never unattended. |
+| Debian major (e.g. 12 → 13) | **Gated** - new golden + full retest; never unattended. |
 | USB size target | **≥ 16 GiB** content-ok; **≥ 32 GiB** recommended for full raw disk flash. Lab measured ~6.8 GiB used (2026-08-13). |
 
 ## Layers
@@ -31,7 +31,7 @@
                         │ optional pull (operator confirms)
 ┌───────────────────────▼─────────────────────────────────┐
 │  Compose apps (api, dashboard, gateway, webtop, …)        │
-│  Primary update surface — pin by digest in bake + channel │
+│  Primary update surface - pin by digest in bake + channel │
 └───────────────────────┬─────────────────────────────────┘
                         │
 ┌───────────────────────▼─────────────────────────────────┐
@@ -89,10 +89,10 @@ Upstream bases (webtop, nginx, later Nextcloud/Ollama) may change upstream tags;
 
 | Channel | Who | Auto-apply apps? |
 |---------|-----|------------------|
-| `stable` | Shipping / friend-seed | No — notify + confirm |
-| `beta` (later) | Insiders | No — notify + confirm (faster cadence) |
+| `stable` | Shipping / friend-seed | No - notify + confirm |
+| `beta` (later) | Insiders | No - notify + confirm (faster cadence) |
 
-“Auto within channel” in older notes means **we may promote builds into the channel automatically on our side** — not that the appliance silently applies them.
+“Auto within channel” in older notes means **we may promote builds into the channel automatically on our side** - not that the appliance silently applies them.
 
 ## Non-goals
 
@@ -111,6 +111,6 @@ Upstream bases (webtop, nginx, later Nextcloud/Ollama) may change upstream tags;
 
 ## Related
 
-- `box-architecture.md` — stack overview  
-- `box/host/GOLDEN.md` — bake / VM / USB  
-- `remote-desktop.md` — webtop profile  
+- `box-architecture.md` - stack overview  
+- `box/host/GOLDEN.md` - bake / VM / USB  
+- `remote-desktop.md` - webtop profile  

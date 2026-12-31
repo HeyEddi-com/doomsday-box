@@ -397,27 +397,30 @@ prepare_disk() {
   fi
   log "Creating ${DISK_GB}G lab disk from Debian cloud image"
   # QEMU 11 qemu-img always init io_uring and fails when RLIMIT_MEMLOCK is ~8MB.
-  # Prefer host qemu-img; on ENOMEM fall back to Docker with unlimited memlock
-  # (no sudo / no permanent limits.d change required).
-  if qemu-img create -f qcow2 -F qcow2 -b "${BASE_IMG}" "${DISK_IMG}" "${DISK_GB}G" 2>/tmp/doombox-qemu-img.err; then
-    rm -f /tmp/doombox-qemu-img.err
-  elif grep -qi 'io_uring\|Cannot allocate memory' /tmp/doombox-qemu-img.err 2>/dev/null \
+  # Prefer host qemu-img; on ENOMEM fall back to Docker with a larger memlock
+  # limit (no sudo / no permanent limits.d change required).
+  # The backing path is relative so it resolves on the host and in a container.
+  local base_name disk_name golden_abs qemu_img_err memlock
+  golden_abs="$(cd "${GOLDEN_DIR}" && pwd)"
+  base_name="$(basename "${BASE_IMG}")"
+  disk_name="$(basename "${DISK_IMG}")"
+  memlock=$((256 * 1024 * 1024))
+  qemu_img_err="$(mktemp)"
+  if qemu-img create -f qcow2 -F qcow2 -b "${base_name}" "${DISK_IMG}" "${DISK_GB}G" 2>"${qemu_img_err}"; then
+    rm -f "${qemu_img_err}"
+  elif grep -qi 'io_uring\|Cannot allocate memory' "${qemu_img_err}" \
     && command -v docker >/dev/null 2>&1; then
-    log "Host qemu-img hit memlock; creating disk via Docker (ulimit memlock=-1)"
-    rm -f "${DISK_IMG}"
-    local base_name disk_name golden_abs
-    golden_abs="$(cd "${GOLDEN_DIR}" && pwd)"
-    base_name="$(basename "${BASE_IMG}")"
-    disk_name="$(basename "${DISK_IMG}")"
-    docker run --rm --ulimit memlock=-1:-1 \
+    log "Host qemu-img hit memlock; creating disk via Docker"
+    rm -f "${DISK_IMG}" "${qemu_img_err}"
+    docker run --rm --platform linux/amd64 --ulimit "memlock=${memlock}:${memlock}" \
       -v "${golden_abs}:/g" \
+      -w /g \
       docker.io/library/alpine:3.20 \
-      sh -c "apk add --no-cache qemu-img >/dev/null && qemu-img create -f qcow2 -F qcow2 -b /g/${base_name} /g/${disk_name} ${DISK_GB}G" \
+      sh -c "apk add --no-cache qemu-img >/dev/null && qemu-img create -f qcow2 -F qcow2 -b ${base_name} ${disk_name} ${DISK_GB}G" \
       || die "Docker qemu-img create failed"
-    rm -f /tmp/doombox-qemu-img.err
   else
-    cat /tmp/doombox-qemu-img.err >&2 || true
-    rm -f /tmp/doombox-qemu-img.err
+    cat "${qemu_img_err}" >&2 || true
+    rm -f "${qemu_img_err}"
     die_io_uring "qemu-img create"
   fi
   cp -f "${OVMF_VARS_SRC}" "${OVMF_VARS}"
@@ -434,13 +437,14 @@ boot_vm_docker() {
   seed_name="$(basename "${SEED_IMG}")"
   vars_name="$(basename "${OVMF_VARS}")"
   docker rm -f "${DOCKER_QEMU_NAME}" >/dev/null 2>&1 || true
-  log "Starting QEMU via Docker (unlimited memlock + KVM)"
+  log "Starting QEMU via Docker (raised memlock + KVM)"
+  # Guest RAM plus 512 MiB for QEMU itself, in bytes.
+  local memlock=$(((MEM_MB + 512) * 1024 * 1024))
   # Install qemu once per container start (Alpine package is small vs webtop).
-  docker run -d --name "${DOCKER_QEMU_NAME}" \
-    --ulimit memlock=-1:-1 \
+  docker run -d --platform linux/amd64 --name "${DOCKER_QEMU_NAME}" \
+    --ulimit "memlock=${memlock}:${memlock}" \
     --device /dev/kvm \
     --network host \
-    --privileged \
     -v "${golden_abs}:/g" \
     -v "${OVMF_CODE}:/ovmf/OVMF_CODE.fd:ro" \
     docker.io/library/alpine:3.20 \

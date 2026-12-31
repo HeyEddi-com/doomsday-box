@@ -1,5 +1,5 @@
 ---
-name: HeyEddi Doomsday Box — Appliance UI
+name: HeyEddi Doomsday Box - Appliance UI
 description: >
   On-device dashboard for a privacy-first home appliance that runs in two modes
   from one codebase. Hub mode (box.heyeddi.local / box.local) is the everyday
@@ -71,7 +71,7 @@ components:
     textTransform: "uppercase"
 ---
 
-# HeyEddi Doomsday Box — Appliance Design System
+# HeyEddi Doomsday Box - Appliance Design System
 
 ## Overview
 

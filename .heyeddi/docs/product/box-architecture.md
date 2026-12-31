@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Offline-first personal cloud, inline network protection / ad-tarpit, local AI — local dashboard, **no forced cloud**.
+Offline-first personal cloud, inline network protection / ad-tarpit, local AI - local dashboard, **no forced cloud**.
 
 **Near-term:** founders code on boxes via authenticated browser desktop (Cursor). **Next:** flashable USB/golden disk so clones boot the hub **without SSH or per-machine bootstrap**.
 
@@ -16,20 +16,20 @@ Offline-first personal cloud, inline network protection / ad-tarpit, local AI �
 2. Offline-first  
 3. x86_64 primary (N100/N150); keep ARM64-compatible  
 4. Lean footprint; always set container `cpus` / `mem_limit`  
-5. **Boring host, moving apps** — Debian stable host; product features live in Compose images we control
+5. **Boring host, moving apps** - Debian stable host; product features live in Compose images we control
 
 ## Delivery status
 
 | Layer | Status |
 |-------|--------|
-| Host bootstrap (`box/host/`) | **Shipped** — Debian scripts, mDNS, claim kiosk/label, operator console, compose enable |
-| Compose gateway + API + dashboard | **Shipped** — claim/auth, dual skins, Home / Setup / Login / Settings |
-| Software CI | **Shipped** — dashboard, API, host smoke, compose smoke |
-| Browser remote desktop (KasmVNC Debian webtop) | **Shipped (software)** — Settings toggle, `/desktop/` login redirect, Synaptic/GDebi, apt cache restore; proven in compose |
+| Host bootstrap (`box/host/`) | **Shipped** - Debian scripts, mDNS, claim kiosk/label, operator console, compose enable |
+| Compose gateway + API + dashboard | **Shipped** - claim/auth, dual skins, Home / Setup / Login / Settings |
+| Software CI | **Shipped** - dashboard, API, host smoke, compose smoke |
+| Browser remote desktop (KasmVNC Debian webtop) | **Shipped (software)** - Settings toggle, `/desktop/` login redirect, Synaptic/GDebi, apt cache restore; proven in compose |
 | Browser VS Code (code-server) | Later optional profile (not Cursor) |
 | `/network`, `/apps`, `/ai`, `/founders` | Not started |
-| Boot-on-power compose | **Next** — systemd so hub starts with no manual `compose up` |
-| USB / golden appliance image | **Scripts done** — flash proof on N150 still pending (`GOLDEN.md`) |
+| Boot-on-power compose | **Next** - systemd so hub starts with no manual `compose up` |
+| USB / golden appliance image | **Scripts done** - flash proof on N150 still pending (`GOLDEN.md`) |
 | Product SSH path | Deferred (console break-glass only for now) |
 
 ## Host OS (locked)
@@ -42,7 +42,7 @@ Offline-first personal cloud, inline network protection / ad-tarpit, local AI �
 | **Dev / first reference** | Stock Debian (UEFI) + idempotent `box/host/scripts/bootstrap.sh` |
 | **Clone / friend-seed / factory** | USB or `.img.gz` with stack **already in the image**, compose **on boot**, fresh claim PIN per clone (`box/host/GOLDEN.md`) |
 
-Host stays minimal: kernel, Docker Engine, nftables, Wi‑Fi/AP helpers, sysctl. Not a general desktop — the **desktop for Cursor** lives in a Compose workspace, not on the host DE.
+Host stays minimal: kernel, Docker Engine, nftables, Wi‑Fi/AP helpers, sysctl. Not a general desktop - the **desktop for Cursor** lives in a Compose workspace, not on the host DE.
 
 **Host smoke:** headless + Docker + `/mnt/storage` + mDNS `box.local`/`doomsday.local` + nginx stub/gateway. Runbook: `box/host/RUNBOOK.md`.
 
@@ -59,7 +59,7 @@ Host stays minimal: kernel, Docker Engine, nftables, Wi‑Fi/AP helpers, sysctl.
 
 ### Bake vs pull (locked)
 
-- **USB / first boot:** baked images only — hub works **offline**.  
+- **USB / first boot:** baked images only - hub works **offline**.  
 - **Optional pull:** operator may later apply a HeyEddi **release manifest** (channel digests). Never default to upstream `latest`.  
 - **USB size:** ≥ **32 GiB** (64 GiB comfortable); webtop dominates.
 
@@ -119,9 +119,9 @@ Modular Compose overrides under `compose/services/` arrive with app profiles (re
 | Personal cloud | Compose app slots; Nextcloud **or** Immich (vote; default Nextcloud) | later |
 | Offline archives | Optional Kiwix-style packs | later |
 | Network | Dual-port bridge **and** single-port AP; tarpit optional | later |
-| Multi-box mesh | Optional 2–3 nodes | later |
+| Multi-box mesh | Optional 2-3 nodes | later |
 | VPN | WireGuard/Gluetun optional | later |
-| Local AI | Ollama + **`hermes3:8b`** (Hermes agents / tool-calling) + coder / low-power presets; embeddings for RAG | later — see `local-ai-hermes3.md` |
+| Local AI | Ollama + **`hermes3:8b`** (Hermes agents / tool-calling) + coder / low-power presets; embeddings for RAG | later - see `local-ai-hermes3.md` |
 | Scaling | Detect RAM/CPU; single-user default under 16GB | design when desktop lands |
 | Browser VS Code | Optional code-server profile | later; not Cursor |
 | SSH Remote | Optional Advanced pubkey | deferred |
@@ -129,11 +129,11 @@ Modular Compose overrides under `compose/services/` arrive with app profiles (re
 ## First-run unboxing (locked)
 
 1. Plug in power + network (or use AP setup path).  
-2. Wait for boot (~1–2 minutes).  
+2. Wait for boot (~1-2 minutes).  
 3. On a phone/laptop browser, open any of:
-   - `http://box.heyeddi.local` (preferred branded) or short `http://box.local` — hub skin  
-   - `http://doomsday.heyeddi.local` or short `http://doomsday.local` — doomsday skin  
-4. Complete `/setup` (**dashboard admin password**, claim PIN from sticker/console/kiosk — never from an API). No Linux desktop login required.  
+   - `http://box.heyeddi.local` (preferred branded) or short `http://box.local` - hub skin  
+   - `http://doomsday.heyeddi.local` or short `http://doomsday.local` - doomsday skin  
+4. Complete `/setup` (**dashboard admin password**, claim PIN from sticker/console/kiosk - never from an API). No Linux desktop login required.  
 5. Enable **Remote desktop** from Settings / Apps when ready to code on the box.  
 6. Other Advanced toggles stay optional for household use.
 
@@ -151,10 +151,10 @@ Same appliance, same API, same features. **Hostname picks the dashboard skin** (
 Rules:
 
 1. One codebase (`dashboard/`); theme + nav order + home widgets switch by hostname (user can also toggle skin in settings).  
-2. **No feature fork** — every capability reachable from both skins; only emphasis and layout differ.  
+2. **No feature fork** - every capability reachable from both skins; only emphasis and layout differ.  
 3. Advertise **branded names first** on quick-start / kiosk; keep short `.local` aliases for convenience.  
 4. Setup wizard works on any of the four names; after setup, bookmarks to any are fine.  
-5. Windows mDNS can be flaky for multi-label names — always show IP fallback in UI.
+5. Windows mDNS can be flaky for multi-label names - always show IP fallback in UI.
 
 ## Browser remote compute (locked product framing)
 

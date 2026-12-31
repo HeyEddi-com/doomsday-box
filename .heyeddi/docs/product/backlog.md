@@ -48,7 +48,7 @@ Prioritized by user value. PM owns order: engineering estimates inform but do no
 ```
 Stage-1 hub shell (done)
   → Browser remote desktop + Cursor (software done)
-  → Boot-on-power + USB golden image (scripts done; flash proof active) — flash, don't SSH each box
+  → Boot-on-power + USB golden image (scripts done; flash proof active) - flash, don't SSH each box
   → Household hub features (network / apps / AI / cloud)
   → KS with working prototype demo
   → Hardware ship + public OSS v1.0
@@ -62,19 +62,19 @@ Parallel: Phase 0 market intent on heyeddi.com (Stripe / email).
 - **Surface (Phase 0):** `heyeddi.com/projects/doomsday-box` in hey-eddi-website; waitlist via Firebase CF.
 - **Distribution:** heyeddi.com hero → projects URL (`box.heyeddi.com` alias).
 - **Crowdfunding:** Kickstarter primary; no simultaneous identical Indiegogo campaign.
-- **Money:** Custom USD amount — **$0** = lead, **≥ $1** = paid market intent (up to ∞); not a Kickstarter pledge.
-- **Phase 0:** Market intent first — **no prototype video** required for the landing.
-- **KS mapping:** Locked in `ks-stripe-mapping.md` — prep capital + priority email + early-bird email-match; no $ off pledges.
+- **Money:** Custom USD amount - **$0** = lead, **≥ $1** = paid market intent (up to ∞); not a Kickstarter pledge.
+- **Phase 0:** Market intent first - **no prototype video** required for the landing.
+- **KS mapping:** Locked in `ks-stripe-mapping.md` - prep capital + priority email + early-bird email-match; no $ off pledges.
 - **Video:** Concept graphics + table B-roll OK for landing (`video-creative.md`); working prototype required before KS submit.
 - **Perks on page:** Planned references only; payment does not lock a reward.
 - **OSS:** Early access during campaign; public release at physical ship. GPLv3 · public repo at hardware ship.
 - **Email:** Postmark via hey-eddi Cloud Functions; **double opt-in**; Firestore owns the list.
-- **KS goal:** $35,000 USD · 30 days · pledge excl. shipping (BackerKit later) — `campaign-brief.md` / `campaign-economics.md`.
+- **KS goal:** $35,000 USD · 30 days · pledge excl. shipping (BackerKit later) - `campaign-brief.md` / `campaign-economics.md`.
 - **Hardware SKU (research 2026-08-13):** single **LattePanda IOTA**; Super EB / Early / KS Special **$299 / $329 / $349**; MSRP **$399**. Re-quote before buy.
 - **Support defaults:** `hello@heyeddi.com` · 30-day DOA · 12-month warranty.
 - **Privacy contact:** `privacy@heyeddi.com` · no non-essential cookies.
 
-## Decisions locked (2026-08-11) — remote coding MVP
+## Decisions locked (2026-08-11) - remote coding MVP
 
 - **First appliance MVP:** use the boxes as remote coding machines via **browser**.
 - **Cursor required** → authenticated **browser full desktop** (webtop / KasmVNC); install Cursor on that desktop.
@@ -82,16 +82,16 @@ Parallel: Phase 0 market intent on heyeddi.com (Stripe / email).
 - **code-server** is optional later. There is **no** official Cursor Agent extension for VS Code.
 - Remote desktop is **user-configurable** (default off); gateway auth; never market EDR evasion.
 
-## Decisions locked (2026-08-13) — flash, don't babysit
+## Decisions locked (2026-08-13) - flash, don't babysit
 
 - Founder must **not** power on each PC to run bootstrap or `compose up`.
 - **Ship path:** USB / golden disk with Debian + bootstrap already applied + Compose images **pre-pulled** + stack **starts on boot**.
 - Clone first-boot mints a **new claim PIN** (and machine-id / SSH host keys). No shared identity across sticks.
 - **Do not** commit multi-GB `.img` files to git. Bake artifacts stay off-repo (`GOLDEN.md`).
-- Separate **amd64** (N150) and **arm64** images — same scripts, different blobs.
+- Separate **amd64** (N150) and **arm64** images - same scripts, different blobs.
 - Debian netinst + manual bootstrap remains the **dev** path, not the clone path.
 
-## Decisions locked (2026-08-13) — update strategy
+## Decisions locked (2026-08-13) - update strategy
 
 - **USB / first boot:** baked digests only (offline). Optional “pull channel” is Settings later, not factory default.
 - **Compose apps:** notify + **one-click apply** from HeyEddi release manifest; no silent overnight pulls.

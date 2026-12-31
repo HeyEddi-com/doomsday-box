@@ -1,8 +1,8 @@
 # Golden appliance image (USB / disk clone)
 
 **Last updated:** 2026-08-13  
-**Status:** **active** — bake scripts shipped; QEMU install-flow proof in progress; USB flash next  
-**Arches:** separate **amd64** (N100/N150) and **arm64** blobs — same scripts  
+**Status:** **active** - bake scripts shipped; QEMU install-flow proof in progress; USB flash next  
+**Arches:** separate **amd64** (N100/N150) and **arm64** blobs - same scripts  
 **Do not** commit multi-GB `.img` files to git  
 **Updates:** see `.heyeddi/docs/product/update-strategy.md` (baked digests + optional manifest apply)
 
@@ -10,7 +10,7 @@
 
 Flash a USB (or clone a disk) → write to the PC → **plug in power** → hub is reachable at `http://box.local`. Founder does **not** SSH in, does **not** run `bootstrap.sh`, does **not** `docker compose up` on each unit.
 
-**All** runtime images for the core hub + remote-desktop profile are **pre-built** into the golden (offline first boot). Desktop stays **off** until claimed + enabled in Settings (lean N150). The webtop image bakes **Cursor**, **VS Code**, and **Slack** (amd64) so first desktop enable does not need a live download of those apps. Later updates are operator-confirmed via a HeyEddi release manifest — not floating upstream tags.
+**All** runtime images for the core hub + remote-desktop profile are **pre-built** into the golden (offline first boot). Desktop stays **off** until claimed + enabled in Settings (lean N150). The webtop image bakes **Cursor**, **VS Code**, and **Slack** (amd64) so first desktop enable does not need a live download of those apps. Later updates are operator-confirmed via a HeyEddi release manifest - not floating upstream tags.
 
 ## Size (planning)
 
@@ -30,7 +30,7 @@ Claim PIN helpers (do not mix hubs):
 |--------|-----|------|
 | QEMU golden lab | `http://127.0.0.1:18080/setup` | `make golden-vm-pin` |
 | Host Compose | `http://127.0.0.1:${GATEWAY_HTTP_PORT}/setup` | Compose section of `make claim-pin` |
-| Both (labeled) | — | `make claim-pin` |
+| Both (labeled) | - | `make claim-pin` |
 
 ## What must be in the image
 
@@ -41,7 +41,7 @@ Claim PIN helpers (do not mix hubs):
 | Compose project + `.env` | **`/opt/doombox`** (`box/` tree: `compose/`, `host/`, `.env`) |
 | Docker images | **pre-built**: api, dashboard, nginx, Debian webtop (`heyeddi/doombox-webtop:local`) |
 | systemd | `doombox-first-boot.service` + `doombox-compose.service` |
-| Claim state | **empty** — first boot mints a new PIN |
+| Claim state | **empty** - first boot mints a new PIN |
 | sshd | **off** |
 
 ## Build once (reference unit or VM)
@@ -84,7 +84,7 @@ The clone/USB artifact is a **raw GPT/UEFI disk image** (same layout as the lab 
 
 | Artifact | Use |
 |----------|-----|
-| `.iso` | Debian installer (manual bootstrap) — not the product clone |
+| `.iso` | Debian installer (manual bootstrap) - not the product clone |
 | `.qcow2` | QEMU lab only (`.golden/doombox-lab.qcow2`) |
 | `.img` / `.img.gz` | `dd` onto a USB stick **or** the PC’s NVMe |
 
@@ -97,7 +97,7 @@ lsblk                                      # pick the stick (whole disk)
 make golden-flash USB=/dev/sdX CONFIRM=YES
 ```
 
-Need **≥ 32 GiB** USB for the current lab disk (32G virtual). For factory clones: on serial run `doombox-prepare-golden`, **stop the VM before it reboots**, then export — otherwise every stick shares the lab claim identity.
+Need **≥ 32 GiB** USB for the current lab disk (32G virtual). For factory clones: on serial run `doombox-prepare-golden`, **stop the VM before it reboots**, then export - otherwise every stick shares the lab claim identity.
 
 ## Lab VM (workstation, not a flash stick)
 

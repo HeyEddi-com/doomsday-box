@@ -6,7 +6,7 @@
 
 ## Problem / user job
 
-Alex and Morgan need to configure and operate the Doomsday Box locally — personal cloud, network protection, and local AI — without cloud accounts or telemetry. Casey’s household may prefer a calmer “box” entry; Alex may prefer the doomsday-framed UI — same product.
+Alex and Morgan need to configure and operate the Doomsday Box locally - personal cloud, network protection, and local AI - without cloud accounts or telemetry. Casey’s household may prefer a calmer “box” entry; Alex may prefer the doomsday-framed UI - same product.
 
 **Founder job now:** clone boxes from a USB/golden image. Power on → hub in the browser. No SSH, no per-machine bootstrap. Code via authenticated remote desktop + Cursor.
 
@@ -14,8 +14,8 @@ Alex and Morgan need to configure and operate the Doomsday Box locally — perso
 
 ### Shipped
 
-- As Morgan, I want to plug the box in, wait for boot, and open a browser to finish setup so that I never log into Linux. *(claim + `/setup` + session auth — software; needs compose-on-boot for clones)*
-- As Casey / Alex, I want hub vs doomsday skins on `.local` names — same features.
+- As Morgan, I want to plug the box in, wait for boot, and open a browser to finish setup so that I never log into Linux. *(claim + `/setup` + session auth - software; needs compose-on-boot for clones)*
+- As Casey / Alex, I want hub vs doomsday skins on `.local` names - same features.
 - As Alex, I want an authenticated **browser full desktop** so I can run **Cursor** without SSH.
 - As Alex, I want remote desktop **default off** and enableable from Settings.
 - As Alex, I want installed apt software (Cursor/VS Code) to restore after desktop container recreate (N150-friendly cache: start, apt hook, daily sleep, stop).
@@ -30,7 +30,7 @@ Alex and Morgan need to configure and operate the Doomsday Box locally — perso
 - As Morgan, I want a setup wizard for AP vs inline bridge.
 - As Alex, I want enable/disable Compose apps with resource limits (`/apps`).
 - As Alex, I want local AI available offline.
-- As Alex, I want optional browser VS Code (code-server) — not Cursor.
+- As Alex, I want optional browser VS Code (code-server) - not Cursor.
 - As a tech user, I want optional pubkey SSH under Advanced (deferred).
 - As a Founding Insider, I want early builds before public OSS.
 
